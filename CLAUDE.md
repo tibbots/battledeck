@@ -32,9 +32,10 @@
 
 ## Testen
 
-- Battledeck und Heroes of the Storm startet, bedient und schliesst die KI selbst, nie ungefragt.
-- Vor jedem Start und jedem Bedienen fragen, je Lauf, nicht je Session: ein Satz mit Anwendung und was mit dem Bildschirm passiert, dann auf Antwort warten. Ausnahme nur, solange der User nachweislich weg ist.
+- Battledeck und Heroes of the Storm startet, bedient und schliesst die KI selbst.
+- Host (Rechner des Users, `CLAUDE_SANDBOX` nicht `true`): vor jedem Start und jedem Bedienen fragen, je Lauf, nicht je Session. Ein Satz mit Anwendung und was mit dem Bildschirm passiert, dann auf Antwort warten. Ausnahme nur, solange der User nachweislich weg ist.
 - Beim Spiel sagt die Frage: es uebernimmt den Bildschirm und loggt einen Account ein.
+- Runner (`CLAUDE_SANDBOX=true`, Beispiel: gloude-Windows-Runner): starten und bedienen ohne Frage.
 - Battledeck nur ueber `.\tools\test-home.ps1` starten (Testordner mit Demo-Daten), nie gegen die echte Liste.
 - Nur eine Battledeck-Instanz zur selben Zeit. Laeuft die des Users → vor dem Schliessen fragen.
 - Gestartetes schliessen. `test-home.ps1` gibt die PID aus.
