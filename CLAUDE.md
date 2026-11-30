@@ -15,7 +15,8 @@
 
 - Abweichend vom Provider: kein Devcontainer moeglich. `./dev` baut nativ, nur unter Windows (PowerShell/cmd: `.\dev.cmd`). Befehle: `./dev help`.
 - Kein `./dev run`.
-- Abweichend vom Provider: Branch, `commit`, `tag`, `push` und PR macht der User, nicht die KI. Die KI editiert, baut, testet und berichtet.
+- Host (`CLAUDE_SANDBOX` nicht `true`): Branch, `commit`, `tag`, `push` und PR macht der User, nicht die KI. Die KI editiert, baut, testet und berichtet.
+- Runner (`CLAUDE_SANDBOX=true`, Beispiel: gloude-Windows-Runner): Branch, `commit`, `push` und PR nach Provider-Regeln (Worktree + PR). `tag` bleibt beim User.
 - Test, der etwas braucht, das der GitHub-Runner nicht hat → Trait, Beispiel `[Trait("needs", "ocr")]`. CI filtert `needs!=ocr`, lokal laeuft alles.
 - Tests nie gegen das echte `~/.smurftown`. `SMURFTOWN_HOME` setzt der Modul-Initialisierer in `Battledeck.Tests` → nicht entfernen.
 - Ziel `net8.0-windows10.0.19041.0` geaendert → auch `Battledeck.Tests/Battledeck.Tests.csproj`, `.run/Publish Battledeck x64.run.xml`, `Setup/Setup.vdproj` (`SourcePath` auf `apphost.exe`) und die Mindestversion in allen vier READMEs.
