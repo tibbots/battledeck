@@ -58,7 +58,7 @@
          narrowly per package, not project-wide. -->
     <PackageReference Include="ToastNotifications" Version="2.5.1" NoWarn="NU1701" />
     <PackageReference Include="ToastNotifications.Messages" Version="2.5.1" NoWarn="NU1701" />
-    <PackageReference Include="YamlDotNet" Version="15.1.6" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
