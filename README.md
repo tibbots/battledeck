@@ -29,8 +29,8 @@ were not typed in — the app read them out of the running game.** Everything be
   the header chip described further down. The row's start menu is the only thing that
   disappears; it has nothing left to offer without a password to type into the game's login
   form.
-* Archive accounts you stopped using instead of deleting them — **there is no delete button**,
-  on purpose: one misclick in a list of look-alike rows should not be the last step
+* Archive accounts you stopped using. **Only an archived account can be deleted**, and it takes a
+  second click to confirm: one misclick in a list of look-alike rows should not be the last step
 * **Adding an account back under an e-mail that is archived restores it, rather than
   duplicating it.** Its battletag, rank, heroes and every region it was ever ticked for come
   back; only what you actually type or read this time overwrites them.
@@ -47,7 +47,9 @@ were not typed in — the app read them out of the running game.** Everything be
 ![The row menu](docs/images/actions-menu.png)
 
 An archived account does not disappear, it moves out of the way. The toggle in the toolbar shows
-that half of the list instead, and the same button in the row puts an account back.
+that half of the list instead, and the same button in the row puts an account back. *Delete* below
+it removes the account for good, with all its regions; backups that already exist in the data
+folder still contain it, including its password.
 
 ![The archive](docs/images/archive.png)
 * Mark which games an account plays: Heroes of the Storm, Overwatch, World of Warcraft, Diablo
@@ -101,8 +103,9 @@ out of the game the first time the account is read.
 * **Or skip the start menu — read whoever is already signed in.** The moment Heroes of the Storm
   is running, a chip appears in Battledeck's own header. Click it and the app reads that account
   the same way, without touching the game's own sign-in at all: it signs nobody out and closes
-  nothing. Sign into a battletag Battledeck has never seen, and the chip creates the account on
-  the spot instead of refusing it — no password stored, no e-mail typed, nothing asked.
+  nothing. Sign into a battletag Battledeck has never seen, and it asks which of your accounts
+  that is — one you typed in by hand, or one you renamed — or creates a new one. For a new one
+  it offers to store e-mail and password; both may stay blank.
 * **Open loot chests.** Opens every unopened chest first, so the numbers that follow are the
   ones after opening, not before.
 * **Free hero rotation.** The rotation repeats on a yearly calendar, and that calendar ships
@@ -267,11 +270,11 @@ In local files only, inside the `.smurftown` folder in your home directory
 and it is the deliberate trade this app makes — treat the folder like the password store it is.
 
 ### Do I have to give Battledeck my password?
-No. Leave the password field blank when you add an account by hand, or skip the dialog
-entirely — start Heroes of the Storm yourself, sign in, and use the header chip's "Refresh":
-Battledeck creates the account from what it reads and never sees the password at all. What you
-lose without one is the automated start; reading rank, heroes and currencies back out of the
-game keeps working exactly the same.
+No. Leave the password field blank when you add an account by hand, or skip the dialog entirely —
+start Heroes of the Storm yourself, sign in, use the header chip's "Refresh" and leave the
+password blank there too: Battledeck creates the account from what it reads and never sees the
+password at all. What you lose without one is the automated start; reading rank, heroes and
+currencies back out of the game keeps working exactly the same.
 
 ### Why is one account listed more than once?
 Those are its regions. An account gets one row per region it plays in, because rank, heroes and

@@ -373,7 +373,7 @@ namespace Battledeck.Backend.Gateway
         ///         decides whose data gets written, and the safeguard is exactly that it has to
         ///         match a stored account character for character: the realistic reading errors
         ///         (I/l, 0/O, 5/S) turn a battletag into a string that matches nothing, and then
-        ///         nothing is written. See <c>ProfileReader.ReadAsync</c>.
+        ///         the run guide reads a second time and asks. See <c>RunGuideViewModel</c>.
         ///     </para>
         /// </summary>
         public BattlenetAccount? FindByBattletag(string? battletag)
@@ -402,8 +402,8 @@ namespace Battledeck.Backend.Gateway
         ///     hit count of zero and of two-or-more both come back as <c>null</c> there.
         ///     <para>
         ///         <see cref="View.RunGuideViewModel" /> needs the distinction since
-        ///         25.08.2026: a battletag nobody carries gets a new account created on the
-        ///         spot, but an ambiguous one must not - a third account on top of two already
+        ///         25.08.2026: a battletag nobody carries can be linked to an account or become
+        ///         a new one, but an ambiguous one must not - a third account on top of two already
         ///         colliding ones would make the mess worse, not resolve it, and it is exactly
         ///         the broken state <see cref="FindByBattletag" />'s own guard exists for.
         ///     </para>
@@ -417,16 +417,28 @@ namespace Battledeck.Backend.Gateway
         }
 
         /// <summary>
+        ///     The accounts an unknown battletag can be linked to, most likely first: those
+        ///     without a battletag, then active ones that carry another, then the archive.
+        ///     Archived accounts come last even without a battletag.
+        /// </summary>
+        public IReadOnlyList<BattlenetAccount> LinkCandidates()
+        {
+            return BattlenetAccounts
+                .OrderBy(account => account.Inactive ? 2 : account.HasBattletag ? 1 : 0)
+                .ThenBy(account => account.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        /// <summary>
         ///     Which account carries this e-mail - the identity itself
         ///     (<see cref="BattlenetAccount.Equals(object?)" />), and therefore the only lookup
         ///     that can ever have more than one hit be a bug rather than a state to guard
         ///     against, unlike <see cref="FindByBattletag" />.
         ///     <para>
-        ///         Exists for <see cref="View.AddOrEditAccountViewModel" />'s reactivation check:
-        ///         saving the "+" dialog under an e-mail that already belongs to an archived
-        ///         account must restore that account instead of letting
-        ///         <see cref="AddOrUpdate" />'s Remove+Add quietly replace it with a blank one of
-        ///         the same name.
+        ///         <see cref="View.AddOrEditAccountViewModel" /> asks it twice: whether a typed
+        ///         e-mail is taken, and whether the "+" dialog has to restore an archived account
+        ///         instead of letting <see cref="AddOrUpdate" />'s Remove+Add quietly replace it
+        ///         with a blank one of the same name.
         ///     </para>
         /// </summary>
         public BattlenetAccount? FindByEmail(string email)
@@ -435,9 +447,17 @@ namespace Battledeck.Backend.Gateway
                 string.Equals(account.Email, email, StringComparison.OrdinalIgnoreCase));
         }
 
-        private bool Contains(BattlenetAccount account, string searchQuery)
+        /// <summary>
+        ///     Whether every word of <paramref name="searchQuery" /> occurs in name,
+        ///     discriminator, battletag or e-mail. Public and static, because the account question of the
+        ///     run guide searches by the same rule.
+        /// </summary>
+        public static bool Contains(BattlenetAccount account, string searchQuery)
         {
             var parts = new List<string> { account.Name, account.Discriminator, account.Email };
+            // Without the guard, an account never read would match a lone "#".
+            if (account.HasBattletag) parts.Add(account.Battletag());
+
             return searchQuery.Split(" ")
                 .All(word => parts.Any(part => part.Contains(word, StringComparison.OrdinalIgnoreCase)));
         }
@@ -466,6 +486,33 @@ namespace Battledeck.Backend.Gateway
             BattlenetAccounts.Remove(account);
             BattlenetAccounts.Add(account);
             SaveToConfigFile();
+            RebuildRows();
+        }
+
+        /// <summary>
+        ///     Saves an edited account in the place of <paramref name="old" />, also under a new
+        ///     e-mail, where <see cref="AddOrUpdate" /> would leave the old entry standing.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The e-mail belongs to another account.</exception>
+        public void Replace(BattlenetAccount old, BattlenetAccount edited)
+        {
+            var owner = FindByEmail(edited.Email);
+            if (owner != null && !owner.Equals(old))
+            {
+                throw new InvalidOperationException(
+                    $"{edited.Email} already belongs to another account - nothing was saved.");
+            }
+
+            var index = BattlenetAccounts.IndexOf(old);
+            if (index < 0)
+            {
+                AddOrUpdate(edited);
+                return;
+            }
+
+            var stored = BattlenetAccounts[index];
+            BattlenetAccounts[index] = edited;
+            SaveOrUndo(() => BattlenetAccounts[index] = stored);
             RebuildRows();
         }
 
@@ -520,11 +567,44 @@ namespace Battledeck.Backend.Gateway
             return changed;
         }
 
+        /// <summary>
+        ///     Deletes an account for good, with all its regions. <b>Only an archived one</b>:
+        ///     the check sits here so that no caller can turn a single mis-click into a loss of
+        ///     credentials. Backups are not touched.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The account is not archived.</exception>
         public void Remove(BattlenetAccount account)
         {
-            BattlenetAccounts.Remove(account);
-            SaveToConfigFile();
+            // The stored entry decides, not the object handed in: equality is the e-mail alone.
+            var stored = FindByEmail(account.Email);
+            if (stored == null) return;
+
+            if (!stored.Inactive)
+            {
+                throw new InvalidOperationException(
+                    $"{stored.DisplayName} is not archived - only an archived account can be deleted.");
+            }
+
+            var index = BattlenetAccounts.IndexOf(stored);
+            BattlenetAccounts.RemoveAt(index);
+            SaveOrUndo(() => BattlenetAccounts.Insert(index, stored));
             RebuildRows();
+        }
+
+        /// <summary>
+        ///     A change reported as failed must not stay in memory: the next save would write it.
+        /// </summary>
+        private void SaveOrUndo(Action undo)
+        {
+            try
+            {
+                SaveToConfigFile();
+            }
+            catch
+            {
+                undo();
+                throw;
+            }
         }
 
         private List<BattlenetAccount> ReadFromConfigFile()

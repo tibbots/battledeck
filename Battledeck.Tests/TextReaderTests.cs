@@ -8,6 +8,8 @@ using TextReader = Battledeck.Backend.Automation.TextReader;
 
 namespace Battledeck.Tests
 {
+    // The OCR engine is shared and refuses a second call while one is running.
+    [Collection("ocr")]
     public class TextReaderTests
     {
         private const int StripWidth = 400;
@@ -60,7 +62,30 @@ namespace Battledeck.Tests
             }
         }
 
-        private static Screenshot StripWith(string text, int height)
+        [Fact]
+        [Trait("needs", "ocr")]
+        public async Task A_battletag_header_is_read_with_its_number()
+        {
+            var header = StripWith("Questqueen #2790", 55, 32);
+
+            Assert.Equal("QUESTQUEEN#2790", await ProfileReader.ReadBattletag(header));
+        }
+
+        [Theory]
+        [InlineData("SMURF#1234", "SMURF#1234", "SMURF#1234")]
+        [InlineData("SMURF#1234", "SMURF#12340", null)]
+        [InlineData("SMURF#12340", "SMURF#1234", null)]
+        [InlineData("SMURF", "SMURF", null)]
+        public void An_enlarged_battletag_counts_only_if_both_sizes_agree(
+            string first,
+            string second,
+            string? expected
+        )
+        {
+            Assert.Equal(expected, ProfileReader.AgreedBattletag(first, second));
+        }
+
+        private static Screenshot StripWith(string text, int height, double fontSize = 12)
         {
             var pixels = new byte[StripWidth * height * 4];
 
@@ -71,7 +96,7 @@ namespace Battledeck.Tests
                     CultureInfo.InvariantCulture,
                     FlowDirection.LeftToRight,
                     new Typeface("Segoe UI"),
-                    12,
+                    fontSize,
                     Brushes.White,
                     1.0
                 );

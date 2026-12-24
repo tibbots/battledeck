@@ -42,6 +42,8 @@ the build is no substitute there.
   account, and what does not arrive there is deleted after every manual change. That applies to the
   whole `HotsByRegion` collection: it runs along as a silent pass-through, and the values written by
   the read sit inside it. Directly on the account, `Name` and `Discriminator` are in that role.
+  **A new collection also goes into `BattlenetAccount.Copy()`** — plain values are copied by
+  themselves, but a shared collection would let a cancelled run change the account in the list.
 - **New field on `HotsRegionData`**: add the property (without `required`, with a sensible default) →
   extend `Copy()`, or it is lost on editing → if needed `StashRegion`/`LoadRegion` in the dialog →
   `AccountCardViewModel.Row` setter. **`Copy()` is the one people forget**, and the failure is
@@ -166,7 +168,6 @@ Known, not yet fixed. Do not touch these as drive-by cleanup — each is its own
 
 | Location | Problem |
 |---|---|
-| `BattlenetAccount.Equals` | identity only via email ⇒ changing the email creates a duplicate entry instead of an update. |
 | `Battledeck.csproj` | two `<Page Update>` entries on paths that do not exist (`UI\MVVM\View\Dialog\`, `UI\MVVM\Views\`). Dead configuration. |
 | `Backend/ObservableHashSet.cs` | ~490 lines copied from EF Core, **completely unused**. |
 | `UI/MVVM/Controls/BindableRichTextBox.cs`, `View/RichTextBoxHelper.cs` | unused — the notes are written into the ViewModel via a code-behind `TextChanged` instead. |

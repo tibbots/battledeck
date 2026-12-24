@@ -207,8 +207,8 @@ animated directly; a PNG can do neither. Only the static `.ico` goes through a s
 changes the gem's shape or colors changes both places, since they are meant to look like the
 same gem.
 
-The four currency icons (gold, shards, gems, chests) and the archive icon are **not** PNGs. They
-are XAML `Path` geometry, drawn directly in the row and dialog templates:
+The four currency icons (gold, shards, gems, chests), the archive icon and the bin beside "Delete"
+are **not** PNGs. They are XAML `Path` geometry, drawn directly in the row and dialog templates:
 
 - a coin, a triangle, a hexagon, and a chest at 13 px for the four currencies
 - lid, body, and an arrow at 17 px for the archive icon, which flips direction — inward when

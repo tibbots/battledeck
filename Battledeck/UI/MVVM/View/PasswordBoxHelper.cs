@@ -14,7 +14,7 @@ namespace Battledeck.UI.MVVM.View
     ///         The other direction does not run through here: <c>PasswordBox.Password</c> is no
     ///         dependency property - deliberately so, a bindable one would leave the value in
     ///         WPF's property store - so the box reports its content through the
-    ///         <c>PasswordChanged</c> handler in <c>AddOrEditAccount.xaml.cs</c>.
+    ///         <c>PasswordChanged</c> handler in the code-behind of the view.
     ///     </para>
     /// </summary>
     public static class PasswordBoxHelper

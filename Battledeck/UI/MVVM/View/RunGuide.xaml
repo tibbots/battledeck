@@ -26,9 +26,9 @@
         ======================================================================
 
         HEIGHT IS NOT FIXED. SizeToContent="Height" and a fixed width of 520.
-        The region row appears only when there is something to ask, and a
-        fixed height would leave a hole the size of that row for every account
-        that plays in exactly one region - which is most of them.
+        The account and region questions appear only when there is something to
+        ask, and a fixed height would leave a hole the size of them for every
+        known account that plays in exactly one region - which is most of them.
 
         520 AND NOT 440 like the region picker: the detail line under a step
         carries sentences from the run ("25 of 31 cards read", and the German
@@ -61,6 +61,114 @@
              for the drawing rules, RunStep.cs for what a step is. -->
         <ItemsControl ItemsSource="{Binding Steps}" Margin="20,14,20,0"
                       ItemTemplate="{StaticResource RunStepTemplate}" />
+
+        <!-- THE ACCOUNT QUESTION, for a battletag no account carries. Inside this window for the
+             reason given at the region question below. -->
+        <StackPanel Orientation="Vertical" Visibility="{Binding AccountVisibility}"
+                    Margin="20,0,20,0">
+            <Separator Background="#313339" Margin="0,0,0,14" />
+            <TextBlock Text="{Binding AccountQuestion}" Foreground="#8F8F92" FontSize="13"
+                       FontWeight="DemiBold" TextWrapping="Wrap" />
+            <DockPanel Margin="0,10,0,0">
+                <TextBlock DockPanel.Dock="Left" Text="{loc:Str account.search}" Foreground="#8F8F92"
+                           FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBox x:Name="AccountSearchBox" Height="30"
+                         Style="{StaticResource BattlenetTextBoxTheme}"
+                         AutomationProperties.Name="{loc:Str account.search}"
+                         Text="{Binding AccountSearch, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <Grid Margin="0,10,0,0">
+                <!-- Bounded, because thirty accounts would push the Cancel button past the 752 points
+                     a modal may have. 160 cuts the fourth entry, which shows that there is more. -->
+                <ScrollViewer x:Name="AccountList" MaxHeight="160"
+                              VerticalScrollBarVisibility="Auto"
+                              Style="{StaticResource BattlenetScrollViewerTheme}">
+                    <ScrollViewer.Resources>
+                        <!-- The theme's thumb has the colour of this window's background. -->
+                        <SolidColorBrush x:Key="EslScrollbarThumb" Color="#454854" />
+                    </ScrollViewer.Resources>
+                    <ItemsControl ItemsSource="{Binding AccountChoices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource BattlenetMenuItemTheme}"
+                                        Command="{Binding Command}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Label}" Foreground="White"
+                                                   FontWeight="DemiBold" FontSize="13"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" Foreground="#8F93A0"
+                                                   FontSize="11" Margin="0,1,0,0"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Text="{loc:Str account.noMatch}" Visibility="{Binding NoAccountVisibility}"
+                           Foreground="#8F8F92" FontSize="13" Margin="0,6,0,0" />
+            </Grid>
+            <Button Style="{StaticResource BattlenetButtonPrimaryTheme}" HorizontalAlignment="Left"
+                    Content="{loc:Str account.createNew}" Height="34" Margin="0,12,0,0"
+                    Command="{Binding CreateNewCommand}" />
+        </StackPanel>
+
+        <!-- The safety notice before an account that already has a battletag gets another one.
+             The way back stands first: it is the harmless one of the two. -->
+        <StackPanel Orientation="Vertical" Visibility="{Binding RenameVisibility}"
+                    Margin="20,0,20,0">
+            <Separator Background="#313339" Margin="0,0,0,14" />
+            <TextBlock Text="{Binding RenameNotice}" Foreground="White" FontSize="13"
+                       TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <Button Style="{StaticResource BattlenetButtonSecondaryTheme}"
+                        Content="{loc:Str account.back}" Height="34" Margin="0,0,10,0"
+                        Command="{Binding RenameBackCommand}" />
+                <Button Style="{StaticResource BattlenetButtonPrimaryTheme}"
+                        Content="{loc:Str account.renameConfirm}" Height="34"
+                        Command="{Binding RenameConfirmCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- THE FORM FOR A NEW ACCOUNT. Both fields may stay empty, so the button never waits for
+             them. Nothing here takes the focus: the game is in front when the form appears. -->
+        <StackPanel Orientation="Vertical" Visibility="{Binding NewAccountVisibility}"
+                    Margin="20,0,20,0">
+            <Separator Background="#313339" Margin="0,0,0,14" />
+            <TextBlock Text="{Binding NewAccountHint}" Foreground="#8F8F92" FontSize="13"
+                       TextWrapping="Wrap" />
+            <UniformGrid Columns="2" Margin="0,12,-10,0">
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="{loc:Str dialog.email}" Foreground="#8F8F92" FontSize="13"
+                               FontWeight="Bold" Margin="0,0,0,6" />
+                    <TextBox x:Name="NewEmailBox" Height="30" FontSize="14"
+                             Style="{StaticResource BattlenetTextBoxTheme}"
+                             AutomationProperties.Name="{loc:Str dialog.email}"
+                             Text="{Binding NewEmail, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="{loc:Str dialog.password}" Foreground="#8F8F92" FontSize="13"
+                               FontWeight="Bold" Margin="0,0,0,6" />
+                    <PasswordBox x:Name="NewPasswordBox" Height="30" FontSize="14"
+                                 Style="{StaticResource BattlenetPasswordBoxTheme}"
+                                 AutomationProperties.Name="{loc:Str dialog.password}"
+                                 PasswordChanged="NewPasswordChanged"
+                                 local:PasswordBoxHelper.BoundPassword="{Binding NewPassword}" />
+                </StackPanel>
+            </UniformGrid>
+            <TextBlock Text="{Binding NewAccountProblem}" Foreground="White" FontSize="13"
+                       TextWrapping="Wrap" Margin="0,10,0,0"
+                       Visibility="{Binding NewAccountProblemVisibility}" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <Button Style="{StaticResource BattlenetButtonSecondaryTheme}"
+                        Content="{loc:Str account.back}" Height="34" Margin="0,0,10,0"
+                        Visibility="{Binding NewAccountBackVisibility}"
+                        Command="{Binding NewAccountBackCommand}" />
+                <Button Style="{StaticResource BattlenetButtonPrimaryTheme}"
+                        Content="{loc:Str account.createNew}" Height="34"
+                        Command="{Binding NewAccountConfirmCommand}" />
+            </StackPanel>
+        </StackPanel>
 
         <!-- THE REGION QUESTION, asked here rather than in a window of its own. A second dialog
              would take the foreground in the middle of the run, and taking the foreground is

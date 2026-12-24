@@ -433,9 +433,9 @@ namespace Battledeck.UI.MVVM
                     v => data.LootChests = v);
 
                 // reading.LootChests alone cannot say "at least one, unreadable count" - a
-                // single-digit badge is invisible to text recognition regardless of
-                // magnification (see HeaderReader.HasBadgeBox), so the exact-count Note above
-                // never fires for it. Without this, a stored 0 from an earlier read - honest
+                // single-digit badge is only taken when it is read beyond doubt (see
+                // HeaderReader.ReadLoneDigitAsync), and otherwise the exact-count Note above
+                // does not fire for it. Without this, a stored 0 from an earlier read - honest
                 // at the time - keeps asserting itself forever once chests actually appear,
                 // because "don't overwrite on uncertainty" was never meant to protect a value
                 // now known to be wrong. Clearing it back to null is the honest state to fall

@@ -63,7 +63,7 @@ This is one of the reasons the rank screen is no longer read by image comparison
 | Rank points inside the division | Tooltip on the rank medal | hover, then OCR, `ProfileReader` |
 | Placement games pending | same block | the word `Platzierung` stands there instead of a tier |
 | Account level | same block | OCR, `ProfileReader` |
-| Battletag | Header of the overlay | OCR — cross-check **and** source on rename |
+| Battletag | Header of the overlay | OCR, on a second try enlarged at 3 and 4, which must agree — cross-check **and** source on rename |
 | Heroes | `SAMMLUNG` → `Helden` (Collection → Heroes sub-tab) | OCR per card, `CollectionReader` |
 | Gold, shards, gems | Header bar (everywhere) | OCR, `HeaderReader` |
 | Unopened loot chests | Badge on the `BEUTE` tab (Loot) | OCR across the whole bar, `HeaderReader` |
@@ -193,8 +193,8 @@ next chest — the carousel advances on its own
   pass catches up and brings a shifted flow back into step. How many chests actually got opened
   is answered afterward by the counter, not by counting keypresses.
 - **A round opens one chest, at most two — a bigger drop is a misread, not progress.** The
-  per-chest retry above means one round can lower the counter by at most `Attempts` (2).
-  `LootOpener` checks that after every round and aborts with a diagnostic capture rather than
+  per-chest retry above means one round can lower the counter by at most `Attempts` (2), counted
+  from the last number read and for every round since. `LootTally` checks that after every round and aborts with a diagnostic capture rather than
   crediting a larger drop as chests opened. Measured 23.08.2026: an unmagnified badge read came
   back as 0, the 44 chests still standing were booked as opened in that single round, and the
   run reported "65 chests opened" while only 21 had actually been.
@@ -229,18 +229,35 @@ next chest — the carousel advances on its own
   already at magnification 1; the loot badge (two digits, 24 points wide) is not — two narrow
   digits sit right on the edge of what unmagnified OCR resolves, three do not. This was the
   only reading site in `HeaderReader` that skipped magnification.
-- **From one to nine the number cannot be read at all, and no magnification changes that.**
-  `Windows.Media.Ocr` does not return a character standing on its own. Measured 23.08.2026 on a
-  badge reading `9`: absent at magnifications 1, 2, 3, 4, 5, 6 and 12, absent from a crop of the
-  box alone, absent from a crop of the box with its border — and absent from a crop holding
-  `BEUTE`, the badge and `REPLAYS` at once, which returns **the two words and skips the digit
-  between them**. The carousel on the loot page shows the same behaviour from the other side:
-  `Beutetruhe 8` reads as label plus number, while the `8` cropped on its own reads as nothing.
-  What isolates the badge digit is its bright box.
+- **From one to nine the digit is put side by side three times, and then it can be read.**
+  `Windows.Media.Ocr` does not return a character standing on its own: a badge reading `9` was
+  absent at magnifications 1, 2, 3, 4, 5, 6 and 12, absent from a crop of the box alone, and
+  absent from a crop holding `BEUTE`, the badge and `REPLAYS` at once, which returns **the two
+  words and skips the digit between them**. The same digit repeated in one image is a different
+  matter. Measured at 3440×1440 on digits cropped out of real badges:
 
-  Ten readings in a row on that badge returned the number three times. So the three attempts in
-  `LootOpener.CountWithRetry` usually get it — and when they do not, the answer below is what
-  keeps that from becoming a zero.
+  | Copies | Result |
+  |---|---|
+  | 1 | never read |
+  | 2 | unreliable — `0` became `oo`, `4` and `7` mostly missing |
+  | 3, 4 | right for `0`, `4`, `5` and `7` at magnifications 2, 3, 4 and 6 |
+
+  So when no number was read but the badge is there, `HeaderReader.FindBadgeDigit` locates the
+  digit from the pixels — the violet border, inside it the near-white character — and
+  `ReadLoneDigitAsync` reads three copies of it, at magnification 3 and, failing that, 4. The
+  border is found, not calculated, so the size of the window does not matter.
+
+  **The three copies also vote.** Only three equal digits from 1 to 9 count; a gap inside the
+  character (`!`, or two digits) is turned down before reading. Anything else stays "some, but
+  unread" — no number is fine, a wrong one is not. `HeaderReaderTests` draws the badge for 1 to 9
+  at full size and at the size of a 1080 window. In windows well below that (720 pixels high)
+  some digits come back unread.
+- **Rounds and opened chests are two numbers.** A digit can be read before a chest and declined
+  after it, and such a round hides a swallowed key. `LootTally` therefore bounds the *rounds* — by
+  the count from the start, with slack once a badge went unread — and derives the *opened chests*
+  from the difference between two read numbers. Only while no number is there does a round count as
+  one chest, and never the last one as long as the badge is showing. The last number read standing
+  there again is a counter that does not move, however many unread rounds lie in between.
 - **Whether a badge is there at all is decided on pixels, not on text.** `HasBadgeBox` counts the
   bright violet of the badge border in the window between the end of the word and the start of
   the next recognised line, at most `badgeReach` beyond it. Measured: **379** such pixels of 6640

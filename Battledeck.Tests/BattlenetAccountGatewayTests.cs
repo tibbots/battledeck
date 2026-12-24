@@ -451,6 +451,244 @@ namespace Battledeck.Tests
             Assert.Null(backOld.RankPoints);
         }
 
+        [Fact]
+        public void Removing_an_archived_account_deletes_only_that_one_and_persists()
+        {
+            var folder = FreshFolder();
+            var gateway = new BattlenetAccountGateway(folder);
+            gateway.AddOrUpdate(Mail("active@example.com"));
+            gateway.AddOrUpdate(Archived("other@example.com"));
+
+            var doomed = Archived("doomed@example.com");
+            doomed.SetRegions(Games.Hots, [BattlenetRegion.Europe, BattlenetRegion.Americas]);
+            gateway.AddOrUpdate(doomed);
+
+            gateway.Remove(doomed);
+
+            Assert.DoesNotContain(gateway.AccountRegions, row => row.Account.Equals(doomed));
+            Assert.Equal(["active@example.com", "other@example.com"],
+                new BattlenetAccountGateway(folder).BattlenetAccounts.Select(a => a.Email).Order());
+        }
+
+        [Fact]
+        public void Removing_an_account_that_is_not_archived_is_refused()
+        {
+            var folder = FreshFolder();
+            var gateway = new BattlenetAccountGateway(folder);
+            gateway.AddOrUpdate(Mail("active@example.com"));
+
+            Assert.Throws<InvalidOperationException>(() => gateway.Remove(gateway.BattlenetAccounts[0]));
+
+            // Equality is the e-mail alone: a stale object that says "archived" must not
+            // delete the stored one that does not.
+            Assert.Throws<InvalidOperationException>(() => gateway.Remove(Archived("active@example.com")));
+
+            Assert.Single(gateway.BattlenetAccounts);
+            Assert.Single(new BattlenetAccountGateway(folder).BattlenetAccounts);
+        }
+
+        [Fact]
+        public void A_delete_that_cannot_be_saved_leaves_the_account_where_it_was()
+        {
+            var folder = FreshFolder();
+            var gateway = new BattlenetAccountGateway(folder);
+            gateway.AddOrUpdate(Mail("first@example.com"));
+            gateway.AddOrUpdate(Archived("doomed@example.com"));
+            gateway.AddOrUpdate(Mail("last@example.com"));
+
+            FailingSave(folder, () => gateway.Remove(gateway.BattlenetAccounts[1]));
+
+            Assert.Equal(["first@example.com", "doomed@example.com", "last@example.com"], Emails(gateway));
+            gateway.AddOrUpdate(Mail("next@example.com"));
+            Assert.Contains("doomed@example.com", Emails(new BattlenetAccountGateway(folder)));
+        }
+
+        [Fact]
+        public void A_new_email_replaces_the_account_in_its_place()
+        {
+            var folder = FreshFolder();
+            var gateway = new BattlenetAccountGateway(folder);
+            var old = Mail("old@example.com");
+            gateway.AddOrUpdate(old);
+            gateway.AddOrUpdate(Mail("other@example.com"));
+
+            gateway.Replace(old, Mail("new@example.com"));
+
+            Assert.Equal(["new@example.com", "other@example.com"], Emails(gateway));
+            Assert.Equal(["new@example.com", "other@example.com"], Emails(new BattlenetAccountGateway(folder)));
+            Assert.DoesNotContain(gateway.AccountRegions, row => row.Account.Equals(old));
+
+            gateway.Replace(gateway.BattlenetAccounts[0], Mail("NEW@example.com").LinkedTo("SMURF", "1234"));
+            Assert.Equal(2, gateway.BattlenetAccounts.Count);
+            Assert.Equal("SMURF#1234", gateway.BattlenetAccounts[0].Battletag());
+        }
+
+        [Fact]
+        public void A_new_email_that_belongs_to_another_account_is_refused()
+        {
+            var gateway = new BattlenetAccountGateway(FreshFolder());
+            var edited = Mail("edited@example.com");
+            gateway.AddOrUpdate(edited);
+            gateway.AddOrUpdate(Mail("active@example.com"));
+            gateway.AddOrUpdate(Archived("archived@example.com"));
+
+            foreach (var taken in new[] { "active@example.com", "Archived@example.com" })
+                Assert.Throws<InvalidOperationException>(() => gateway.Replace(edited, Mail(taken)));
+
+            Assert.Equal(
+                ["edited@example.com", "active@example.com", "archived@example.com"],
+                Emails(gateway)
+            );
+        }
+
+        [Fact]
+        public void A_new_email_that_cannot_be_saved_leaves_the_old_account()
+        {
+            var folder = FreshFolder();
+            var gateway = new BattlenetAccountGateway(folder);
+            var old = Mail("old@example.com");
+            gateway.AddOrUpdate(old);
+            gateway.AddOrUpdate(Mail("other@example.com"));
+
+            FailingSave(folder, () => gateway.Replace(old, Mail("new@example.com")));
+
+            Assert.Equal(["old@example.com", "other@example.com"], Emails(gateway));
+        }
+
+        [Theory]
+        [InlineData("NAME#1234", true)]
+        [InlineData("name#", true)]
+        [InlineData("#12", true)]
+        [InlineData("name#1234 smurf@", true)]
+        [InlineData("name 1234", true)]
+        [InlineData("name#9", false)]
+        public void The_search_finds_a_battletag_as_it_is_written(string search, bool found)
+        {
+            var account = Mail("smurf@example.com").LinkedTo("NAME", "1234");
+
+            Assert.Equal(found, BattlenetAccountGateway.Contains(account, search));
+        }
+
+        [Fact]
+        public void An_account_without_a_battletag_is_not_found_by_a_hash()
+        {
+            Assert.False(BattlenetAccountGateway.Contains(Mail("smurf@example.com"), "#"));
+        }
+
+        [Fact]
+        public void Link_candidates_start_without_a_battletag_and_end_with_the_archive()
+        {
+            var gateway = new BattlenetAccountGateway(FreshFolder());
+            gateway.AddOrUpdate(Archived("archived-untagged@example.com"));
+            gateway.AddOrUpdate(Archived("archived-tagged@example.com").LinkedTo("ZORRO", "1111"));
+            gateway.AddOrUpdate(Mail("tagged-b@example.com").LinkedTo("BERTA", "2222"));
+            gateway.AddOrUpdate(Mail("tagged-a@example.com").LinkedTo("ANTON", "3333"));
+            gateway.AddOrUpdate(Mail("untagged@example.com"));
+
+            Assert.Equal(
+                [
+                    "untagged@example.com", "tagged-a@example.com", "tagged-b@example.com",
+                    "archived-untagged@example.com", "archived-tagged@example.com"
+                ],
+                gateway.LinkCandidates().Select(account => account.Email));
+        }
+
+        [Fact]
+        public void Linking_changes_only_the_battletag_and_replaces_the_stored_account()
+        {
+            var folder = FreshFolder();
+            var gateway = new BattlenetAccountGateway(folder);
+            var stored = Archived("smurf@example.com").LinkedTo("OLDNAME", "1234");
+            stored.Notes = "a note";
+            stored.SetRegions(Games.Hots, [BattlenetRegion.Europe, BattlenetRegion.Americas]);
+            stored.SetRegions(Games.Wow, [BattlenetRegion.Europe]);
+            var europe = stored.HotsFor(BattlenetRegion.Europe);
+            europe.Tier = HotsRankTier.Gold;
+            europe.Division = 3;
+            europe.Heroes = ["muradin"];
+            gateway.AddOrUpdate(stored);
+
+            gateway.AddOrUpdate(stored.LinkedTo("NEWNAME", "5678"));
+
+            var read = Assert.Single(new BattlenetAccountGateway(folder).BattlenetAccounts);
+            Assert.Equal("NEWNAME#5678", read.Battletag());
+            Assert.Equal("smurf@example.com", read.Email);
+            Assert.Equal("demo-pass", read.Password);
+            Assert.Equal("a note", read.Notes);
+            Assert.True(read.Inactive);
+            Assert.Equal(stored.LatestInteractionAt, read.LatestInteractionAt);
+            Assert.Equal([BattlenetRegion.Europe, BattlenetRegion.Americas], read.RegionsFor(Games.Hots));
+            Assert.Equal([BattlenetRegion.Europe], read.RegionsFor(Games.Wow));
+            var back = read.HotsIn(BattlenetRegion.Europe)!;
+            Assert.Equal(HotsRankTier.Gold, back.Tier);
+            Assert.Equal(3, back.Division);
+            Assert.Equal(["muradin"], back.Heroes);
+        }
+
+        /// <summary>
+        ///     What a cancelled run hangs on: everything it does to the linked copy - region,
+        ///     values, archive flag - must be invisible in the account the list shows.
+        /// </summary>
+        [Fact]
+        public void Working_on_a_linked_copy_leaves_the_original_alone()
+        {
+            var original = Archived("smurf@example.com").LinkedTo("OLDNAME", "1234");
+            original.HotsFor(BattlenetRegion.Europe).Heroes = ["muradin"];
+
+            var linked = original.LinkedTo("NEWNAME", "5678");
+            linked.Inactive = false;
+            linked.SetRegions(Games.Hots, [BattlenetRegion.Asia]);
+            linked.HotsFor(BattlenetRegion.Europe).Gold = 100;
+            linked.HotsFor(BattlenetRegion.Europe).Heroes.Add("tracer");
+            linked.HotsFor(BattlenetRegion.Asia);
+
+            Assert.Equal("OLDNAME#1234", original.Battletag());
+            Assert.True(original.Inactive);
+            Assert.Equal([BattlenetRegion.Europe], original.RegionsFor(Games.Hots));
+            Assert.Null(original.HotsIn(BattlenetRegion.Europe)!.Gold);
+            Assert.Equal(["muradin"], original.HotsIn(BattlenetRegion.Europe)!.Heroes);
+            Assert.Null(original.HotsIn(BattlenetRegion.Asia));
+        }
+
+        [Theory]
+        [InlineData("", "", "newname.5678@change.me")]
+        [InlineData("   ", "typed-pass", "newname.5678@change.me")]
+        [InlineData(" New@Example.com ", "", "new@example.com")]
+        [InlineData("new@example.com", " typed pass ", "new@example.com")]
+        public void An_account_from_the_client_takes_what_was_typed_and_fills_the_rest(
+            string email,
+            string password,
+            string expectedEmail
+        )
+        {
+            var account = BattlenetAccount.FromClient(
+                "NEWNAME#5678",
+                email,
+                password
+            );
+
+            Assert.Equal("NEWNAME#5678", account.Battletag());
+            Assert.Equal(expectedEmail, account.Email);
+            Assert.Equal(password, account.Password);
+        }
+
+        /// <summary>A file of a newer schema is refused by the save, and only by the save.</summary>
+        private static void FailingSave(string folder, Action change)
+        {
+            var path = Path.Combine(folder, "data.yaml");
+            var content = File.ReadAllText(path);
+            File.WriteAllText(path, $"schemaVersion: {BattlenetAccountGateway.CurrentSchema + 1}");
+
+            Assert.Throws<InvalidOperationException>(change);
+
+            File.WriteAllText(path, content);
+        }
+
+        private static IEnumerable<string> Emails(BattlenetAccountGateway gateway)
+        {
+            return gateway.BattlenetAccounts.Select(account => account.Email);
+        }
+
         private static string FreshFolder()
         {
             var folder = Path.Combine(TestHome.Path, Guid.NewGuid().ToString("N"));
@@ -462,6 +700,13 @@ namespace Battledeck.Tests
         {
             var account = Account(email);
             account.SetRegions(Games.Hots, [BattlenetRegion.Europe]);
+            return account;
+        }
+
+        private static BattlenetAccount Archived(string email)
+        {
+            var account = Mail(email);
+            account.Inactive = true;
             return account;
         }
 

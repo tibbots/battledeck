@@ -817,7 +817,7 @@ namespace Battledeck.Backend.Automation
                     "chip reads it from there.");
 
             // Same reasoning, second field: an account created from the header chip's account
-            // creation carries a placeholder e-mail (BattlenetAccount.PlaceholderEmail), not a
+            // creation may carry a placeholder e-mail (BattlenetAccount.PlaceholderEmail), not a
             // real one. Typing it into Battle.net's own form would fail the sign-in instead of
             // refusing cleanly here - see BattlenetAccount.HasPlaceholderEmail.
             if (account.HasPlaceholderEmail)

@@ -262,11 +262,10 @@ namespace Battledeck.Backend.Automation
                     // taken for both, and that is the point: a second one would show a different
                     // frame, and the tag would then no longer belong to the numbers it identifies.
                     //
-                    // There is deliberately no confirming second reading here, unlike the rename
-                    // case. Two captures of the same static overlay are the same pixels and give
-                    // the same misreading - the guard would be theatre. What actually guards this
-                    // path is on the other side: the tag has to match exactly one stored account,
-                    // and the realistic slips (I/l, 0/O, 5/S) produce a string that matches none.
+                    // There is no confirming second reading HERE: a tag that matches exactly one
+                    // stored account needs none, because the realistic slips (I/l, 0/O, 5/S)
+                    // produce a string that matches none. For a tag nobody carries the caller
+                    // opens the overlay a second time - see RunGuideViewModel.
                     var reading = expected == null || !string.Equals(seen, expected, StringComparison.OrdinalIgnoreCase)
                         ? Evaluate(block, seen) with { SeenBattletag = seen, Matches = false }
                         : Evaluate(block, expected);
@@ -357,8 +356,50 @@ namespace Battledeck.Backend.Automation
             ScreenMap.ProfileSection map, Screenshot shot, CancellationToken token)
         {
             var (x, y, width, height) = session.Layout.Area(map.Battletag);
-            var lines = await TextReader.ReadAsync(shot, x, y, width, height, 1);
+            var seen = await ReadBattletag(shot.Crop(x, y, width, height));
             token.ThrowIfCancellationRequested();
+
+            if (!BattlenetAccount.TrySplitBattletag(seen, out _, out _))
+                GameSession.SaveDiagnostic(shot, "battletag-not-recognised");
+
+            return seen;
+        }
+
+        /// <summary>
+        ///     Reads the header as it is, and enlarged only if that gave no battletag. With a
+        ///     boost running, an icon stands right behind the number, and the recognition then
+        ///     drops the number altogether at the original size.
+        ///     <para>
+        ///         Enlarged, the icon could pass for one more digit, and a second capture would
+        ///         repeat that. Two sizes therefore have to agree.
+        ///     </para>
+        /// </summary>
+        internal static async Task<string> ReadBattletag(Screenshot header)
+        {
+            var seen = await ReadBattletag(header, 1);
+            if (BattlenetAccount.TrySplitBattletag(seen, out _, out _)) return seen;
+
+            return AgreedBattletag(
+                await ReadBattletag(header, 3),
+                await ReadBattletag(header, 4)
+            ) ?? seen;
+        }
+
+        internal static string? AgreedBattletag(string first, string second)
+        {
+            return first == second && BattlenetAccount.TrySplitBattletag(first, out _, out _) ? first : null;
+        }
+
+        private static async Task<string> ReadBattletag(Screenshot header, int upscale)
+        {
+            var lines = await TextReader.ReadAsync(
+                header,
+                0,
+                0,
+                header.Width,
+                header.Height,
+                upscale
+            );
 
             // Name and number come as two lines ("Questqueen", "#2790") and stand side by
             // side - therefore assembled sorted by X, not by Y.

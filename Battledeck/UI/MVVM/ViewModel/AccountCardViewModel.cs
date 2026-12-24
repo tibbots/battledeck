@@ -96,6 +96,8 @@ namespace Battledeck.UI.MVVM.ViewModel
 
         private AccountRegion? _row;
         private RelayCommand? _archiveCommand;
+        private RelayCommand? _deleteCommand;
+        private bool _deleteArmed;
         private RelayCommand? _copyPasswordCommand;
         private RelayCommand? _copyUsernameCommand;
         private string _currencyHint = "";
@@ -229,6 +231,8 @@ namespace Battledeck.UI.MVVM.ViewModel
             set
             {
                 _row = value;
+                DeleteArmed = false;
+                OnPropertyChanged(nameof(DeleteVisibility));
                 var account = value!.Account;
 
                 // The game state of THIS region - null if it was never read here. Every
@@ -716,7 +720,7 @@ namespace Battledeck.UI.MVVM.ViewModel
 
         /// <summary>
         ///     Whether the actions menu is expanded - copy email, copy password,
-        ///     edit, archive.
+        ///     edit, archive, and delete on an archived account.
         ///     <para>
         ///         Until 21.08.2026 the four stood as individual buttons in the row and
         ///         took up 148 points. They collapsed into one because three of them are rarely
@@ -725,14 +729,22 @@ namespace Battledeck.UI.MVVM.ViewModel
         ///     </para>
         ///     <para>
         ///         Same mechanism as <see cref="StartMenuOpen" />: <c>StaysOpen="False"</c>
-        ///         reacts only to clicks <b>outside</b>, so each of the four
-        ///         commands resets the value first thing.
+        ///         reacts only to clicks <b>outside</b>, so each of the
+        ///         commands resets the value first thing - except the first click on delete,
+        ///         which has to leave the menu open for the second.
+        ///     </para>
+        ///     <para>
+        ///         Every way of closing passes through this setter, which is why delete is
+        ///         disarmed here.
         ///     </para>
         /// </summary>
         public bool ActionsMenuOpen
         {
             get { return _actionsMenuOpen; }
-            set { SetProperty(ref _actionsMenuOpen, value); }
+            set
+            {
+                if (SetProperty(ref _actionsMenuOpen, value)) DeleteArmed = false;
+            }
         }
 
         /// <summary>
@@ -977,7 +989,7 @@ namespace Battledeck.UI.MVVM.ViewModel
         ///     Can the start menu offer automated sign-in at all? Both halves mirror the two
         ///     guards <c>GameSession.FillCredentials</c> types against: a stored password, and a
         ///     real e-mail rather than the placeholder an account created from the header chip
-        ///     carries (<see cref="BattlenetAccount.HasPlaceholderEmail" />). Checked here too and
+        ///     may carry (<see cref="BattlenetAccount.HasPlaceholderEmail" />). Checked here too and
         ///     not only there, so the menu never offers what would throw the moment it is clicked.
         /// </summary>
         private static bool CanAutomate(BattlenetAccount account)
@@ -1090,8 +1102,8 @@ namespace Battledeck.UI.MVVM.ViewModel
         ///         It is deliberately not called "delete" and doesn't delete anything either. The credentials
         ///         are the actual value of this app; a mis-click in a list with 27
         ///         identical-looking rows must not be the last step. Whoever really
-        ///         wants to delete finds the entry again in the archive and can clean up
-        ///         <c>data.yaml</c> by hand.
+        ///         wants to delete finds the entry again in the archive, where
+        ///         <see cref="DeleteCommand" /> is offered.
         ///     </para>
         /// </summary>
         public ICommand ArchiveCommand
@@ -1119,6 +1131,29 @@ namespace Battledeck.UI.MVVM.ViewModel
         /// <summary>Arrow out of the box: bring back. Only visible in the archive.</summary>
         public Visibility ArchiveUpVisibility =>
             Account is { Inactive: true } ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>
+        ///     Deletes an archived account with all its regions. Two clicks, the same
+        ///     construction as <see cref="SettingsViewModel.NewSeasonCommand" />: the first arms
+        ///     the entry and changes its wording, the second deletes.
+        /// </summary>
+        public ICommand DeleteCommand
+        {
+            get { return _deleteCommand ??= new RelayCommand(Delete); }
+        }
+
+        public string DeleteLabel => Strings.Current[_deleteArmed ? "row.deleteConfirm" : "row.delete"];
+
+        /// <summary>Only in the archive - the gateway refuses everything else as well.</summary>
+        public Visibility DeleteVisibility => Shown(Account is { Inactive: true });
+
+        private bool DeleteArmed
+        {
+            set
+            {
+                if (SetProperty(ref _deleteArmed, value)) OnPropertyChanged(nameof(DeleteLabel));
+            }
+        }
 
         /// <summary>A medal in the grid was clicked - see <see cref="PickRank" />.</summary>
         public ICommand PickRankCommand
@@ -1270,6 +1305,41 @@ namespace Battledeck.UI.MVVM.ViewModel
             ActionsMenuOpen = false;
             if (Account is not { } account) return;
             _battlenetAccountGateway.SetArchived(account, !account.Inactive);
+        }
+
+        private void Delete()
+        {
+            if (Account is not { Inactive: true } account) return;
+
+            if (!_deleteArmed)
+            {
+                DeleteArmed = true;
+                return;
+            }
+
+            ActionsMenuOpen = false;
+
+            // A run saves its account at the end, which would bring a deleted one back.
+            if (RunningGame.Instance.Busy)
+            {
+                Dialogs.Toast.ShowWarning(Strings.Current["problem.runBusy"]);
+                return;
+            }
+
+            try
+            {
+                _battlenetAccountGateway.Remove(account);
+                Log.Information("{Account}: deleted from the archive", account.DisplayName);
+            }
+            catch (Exception e)
+            {
+                Log.Error(
+                    e,
+                    "{Account}: deleting failed",
+                    account.DisplayName
+                );
+                Dialogs.Toast.ShowError(e.Message);
+            }
         }
 
         private void CopyUsername()

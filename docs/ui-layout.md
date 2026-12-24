@@ -364,11 +364,13 @@ Two round buttons at **36 px**, both open a menu: start — and everything else.
   (`StartVisibility`). Since Overwatch, WoW, and Diablo have no path configured yet, an account
   without the HotS checkbox genuinely has no start option. A permanently dead button would say
   "something could work here" and never reveal what's missing.
-- **The last entry of the action menu archives, it does not delete** — see the archive rules
-  elsewhere in this document. Its icon is drawn from `Path` geometry rather than a PNG, same
+- **The last entry on an active account archives, it does not delete.** On an archived one it
+  restores, and "Delete" stands below it — see [Archive](data-model.md#archive) for why only there
+  and why it takes two clicks. The archive icon is drawn from `Path` geometry rather than a PNG, same
   reasoning as the four currency icons: lid, body, and arrow are geometry at 17 px. The arrow
   flips with the direction of the gesture — inward when archiving, outward when restoring — so
-  the same entry never shows the opposite of what it does.
+  the same entry never shows the opposite of what it does. The bin beside "Delete" is drawn the
+  same way.
 - **Both menu buttons share `BattlenetRoundMenuButtonTheme`**, a `ToggleButton` style. The fill
   color comes from outside: start is blue (`#1A73E8`) because it carries the one action used
   often; the three-dot menu stays gray. Both hover and open states lay a light **ring** over the

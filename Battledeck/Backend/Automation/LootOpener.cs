@@ -52,7 +52,7 @@ namespace Battledeck.Backend.Automation
         ///     falls back into rhythm this way. How many chests actually got finished is told
         ///     afterwards by the counter, not by the count of keypresses.
         /// </summary>
-        private const int Attempts = 2;
+        internal const int Attempts = 2;
 
         /// <summary>
         ///     How many times the counter is read before it counts as unreadable.
@@ -67,15 +67,6 @@ namespace Battledeck.Backend.Automation
         private const int CountAttempts = 3;
 
         private static readonly TimeSpan CountPause = TimeSpan.FromMilliseconds(600);
-
-        /// <summary>
-        ///     How many rounds a run may take when the starting count could not be read. That
-        ///     happens exactly when the badge shows a lone digit, which text recognition does
-        ///     not return - so at most nine chests are standing there, and fifteen rounds
-        ///     leave room for a swallowed key on several of them without letting a run that
-        ///     never finishes go on for ever.
-        /// </summary>
-        private const int UnknownCeiling = 15;
 
         public static async Task<LootResult> OpenAllAsync(GameSession session,
             IProgress<ProgressStep>? progress = null, CancellationToken token = default)
@@ -109,71 +100,49 @@ namespace Battledeck.Backend.Automation
             if (!state.AnyLeft) return new LootResult(0, 0, "No unopened chests.");
 
             var start = state.Number;
-            var opened = 0;
+            var tally = new LootTally(state);
             Log.Information("Loot: {Count} unopened chests", Describe(start));
 
-            // The ceiling is the count from the start. No chests are added in the meantime,
-            // so every further round is a sign that something is wrong. If the start itself
-            // could not be read, the badge was showing a lone digit - at most nine, see
-            // HeaderReader.HasBadgeBox - and UnknownCeiling leaves room for a swallowed key
-            // on each of them.
-            var ceiling = start ?? UnknownCeiling;
-
-            while (state.AnyLeft && opened < ceiling)
+            while (tally.GoesOn)
             {
                 token.ThrowIfCancellationRequested();
-                progress?.Report(ProgressStep.Of("progress.chest", opened + 1, ceiling));
+                progress?.Report(
+                    ProgressStep.Of(
+                        "progress.chest",
+                        tally.Opened + 1,
+                        start ?? tally.Ceiling
+                    )
+                );
 
-                var before = state;
-                var after = await OpenOne(session, before, token);
+                var after = await OpenOne(session, tally, token);
+                var round = tally.Record(after);
 
-                if (after == null)
+                if (round == LootRound.Stuck)
                 {
                     var path = GameSession.SaveDiagnostic(session.Capture(), "chest-not-opened");
-                    return new LootResult(opened, before.Number,
-                        $"{opened} of {Describe(start)} chests opened, then the counter stayed " +
-                        $"at {Describe(before.Number)} - aborted. Screenshot: {path}");
+                    return new LootResult(tally.Opened, tally.State.Number,
+                        $"{tally.Opened} of {Describe(start)} chests opened, then the counter stayed " +
+                        $"at {Describe(tally.State.Number)} - aborted. Screenshot: {path}");
                 }
 
-                if (before.Number is { } was && after.Number is { } now)
+                if (round == LootRound.Jumped)
                 {
-                    // A ROUND OPENS ONE CHEST, at most two - OpenOne presses again when the
-                    // game swallowed a key, and that retry can carry a second one along. A
-                    // bigger drop is not a faster run, it is a misread counter. Measured on
-                    // 23.08.2026: the badge went unread, came back as 0, and the 44 chests
-                    // still standing were booked as opened in a single round - the run then
-                    // reported "65 chests opened" while 21 had been. There was a guard for a
-                    // counter that does not move and none for one that jumps.
-                    var dropped = was - now;
-                    if (dropped > Attempts)
-                    {
-                        var path = GameSession.SaveDiagnostic(session.Capture(), "chest-counter-jumped");
-                        return new LootResult(opened, before.Number,
-                            $"{opened} of {Describe(start)} chests opened, then the counter " +
-                            $"jumped from {was} to {now} in one round - aborted. " +
-                            $"Screenshot: {path}");
-                    }
-
-                    opened += dropped;
+                    var path = GameSession.SaveDiagnostic(session.Capture(), "chest-counter-jumped");
+                    return new LootResult(tally.Opened, tally.State.Number,
+                        $"{tally.Opened} of {Describe(start)} chests opened, then the counter " +
+                        $"jumped from {Describe(tally.LastKnown)} to {Describe(after?.Number)} - aborted. " +
+                        $"Screenshot: {path}");
                 }
-                else
-                {
-                    // One of the two sides has no number - the badge is showing a lone digit,
-                    // and text recognition does not return those. The round is then counted
-                    // rather than subtracted, and the badge alone decides when to stop.
-                    opened++;
-                }
-
-                state = after;
             }
 
+            state = tally.State;
             Log.Information("Loot: {Opened} chests opened, {Remaining} left",
-                opened, Describe(state.Number));
+                tally.Opened, Describe(state.Number));
 
-            return new LootResult(opened, state.Number,
+            return new LootResult(tally.Opened, state.Number,
                 !state.AnyLeft
-                    ? $"{opened} chests opened."
-                    : $"{opened} of {Describe(start)} chests opened, {Describe(state.Number)} left.");
+                    ? $"{tally.Opened} chests opened."
+                    : $"{tally.Opened} of {Describe(start)} chests opened, {Describe(state.Number)} left.");
         }
 
         /// <summary>A count for a message - or a phrase, where none could be read.</summary>
@@ -183,12 +152,13 @@ namespace Battledeck.Backend.Automation
         }
 
         /// <summary>
-        ///     One chest: open, reveal, accept - the same key three times. Returns the new
-        ///     state, or <c>null</c> if nothing moved after all attempts.
+        ///     One chest: open, reveal, accept - the same key three times. Returns the last
+        ///     state read, or <c>null</c> if none was. Whether it moved is asked of the tally.
         /// </summary>
-        private static async Task<LootCount?> OpenOne(GameSession session, LootCount before,
+        private static async Task<LootCount?> OpenOne(GameSession session, LootTally tally,
             CancellationToken token)
         {
+            LootCount? last = null;
             for (var attempt = 1; attempt <= Attempts; attempt++)
             {
                 session.PressSpace();
@@ -203,20 +173,27 @@ namespace Battledeck.Backend.Automation
                 var now = await CountWithRetry(session, token);
                 if (now == null) continue;
 
-                // Progress shows itself in two ways: the counter dropped, or the badge is
-                // gone altogether. In the range where the number cannot be read at all,
-                // neither side carries one - and then the round counts as done. The badge is
-                // the stop condition there, and the ceiling in the caller bounds how often we
-                // may come back here.
-                if (!now.AnyLeft) return now;
-                if (before.Number is { } was && now.Number is { } left && left < was) return now;
-                if (before.Number == null && now.Number == null) return now;
+                last = now;
+                if (tally.Moved(now)) return now;
 
                 Log.Warning("Loot: counter still at {Before} after attempt {Attempt}",
-                    Describe(before.Number), attempt);
+                    Describe(tally.LastKnown), attempt);
             }
 
-            return null;
+            return last;
+        }
+
+        /// <summary>
+        ///     Progress shows itself in two ways: the counter dropped, or the badge is gone
+        ///     altogether. Where a lone digit was not read, one side or both carry no number,
+        ///     and then the round counts as done - pressing on would open a second chest and
+        ///     end in a false "nothing moved". <see cref="LootTally.Ceiling" /> bounds such rounds.
+        /// </summary>
+        internal static bool Moved(LootCount before, LootCount now)
+        {
+            if (!now.AnyLeft) return true;
+            if (before.Number is not { } was || now.Number is not { } left) return true;
+            return left < was;
         }
 
         private static async Task<LootCount?> CountWithRetry(GameSession session,

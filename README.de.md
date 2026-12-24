@@ -30,9 +30,9 @@ was folgt, erklärt wie.
   dem weiter unten beschriebenen Button im Fensterkopf ein. Nur das Start-Menü der Zeile
   verschwindet: Ohne Passwort hat es nichts mehr anzubieten, das es in die Anmeldemaske des
   Spiels eintippen könnte.
-* Konten, die du nicht mehr nutzt, archivieren statt löschen — **einen Löschen-Knopf gibt es
-  nicht**, mit Absicht: Ein Fehlklick in einer Liste aus lauter gleich aussehenden Zeilen soll
-  nicht der letzte Schritt sein
+* Konten, die du nicht mehr nutzt, archivieren. **Löschen lässt sich nur ein archiviertes Konto**,
+  und erst ein zweiter Klick bestätigt es: Ein Fehlklick in einer Liste aus lauter gleich
+  aussehenden Zeilen soll nicht der letzte Schritt sein
 * **Legst du ein Konto unter einer bereits archivierten E-Mail-Adresse neu an, kommt es
   zurück, statt sich zu verdoppeln.** Battletag, Rang, Helden und jede Region, die je angehakt
   war, bleiben erhalten; nur was du diesmal wirklich eintippst oder ausliest, überschreibt sie.
@@ -51,7 +51,8 @@ was folgt, erklärt wie.
 
 Ein archiviertes Konto verschwindet nicht, es geht nur aus dem Weg. Der Umschalter in der
 Filterleiste zeigt stattdessen diese Hälfte der Liste, und derselbe Knopf in der Zeile holt ein
-Konto zurück.
+Konto zurück. *Löschen* darunter entfernt das Konto endgültig, mit allen Regionen; vorhandene
+Sicherungen im Datenordner enthalten es weiterhin, samt Passwort.
 
 ![Das Archiv](docs/images/de/archive.png)
 * Markieren, welche Spiele ein Konto spielt: Heroes of the Storm, Overwatch, World of Warcraft,
@@ -110,8 +111,9 @@ Er kommt aus dem Spiel, sobald das Konto zum ersten Mal gelesen wird.
   the Storm läuft, erscheint oben im Fenster von Battledeck ein Button. Ein Klick darauf liest
   das angemeldete Konto genauso aus, ohne die Anmeldung des Spiels selbst anzufassen: Er meldet
   niemanden ab und schließt nichts. Meldest du dich mit einem Battletag an, den Battledeck noch
-  nie gesehen hat, legt der Button das Konto direkt an, statt es abzulehnen — kein gespeichertes
-  Passwort, keine eingetippte E-Mail, keine Nachfrage.
+  nie gesehen hat, fragt es, welches deiner Konten das ist — ein von Hand eingetipptes oder ein
+  umbenanntes —, oder legt ein neues an. Für ein neues bietet es an, E-Mail und Passwort zu
+  speichern; beides darf leer bleiben.
 * **Beutetruhen öffnen.** Öffnet zunächst jede ungeöffnete Truhe, sodass die Zahlen danach die
   nach dem Öffnen sind, nicht die davor.
 * **Freie Rotation.** Die Rotation wiederholt sich nach einem jährlichen Kalender, und der liegt
@@ -291,10 +293,10 @@ Passwort-Speicher, der er ist.
 
 ### Muss ich Battledeck mein Passwort geben?
 Nein. Lass das Passwortfeld leer, wenn du ein Konto von Hand anlegst, oder überspring den Dialog
-ganz — starte Heroes of the Storm selbst, melde dich an und nutze „Aktualisieren" über den
-Button im Fensterkopf: Battledeck legt das Konto aus dem Gelesenen an und bekommt das Passwort
-nie zu sehen. Was ohne Passwort fehlt, ist nur der automatische Start; Rang, Helden und
-Währungen aus dem Spiel auslesen funktioniert genauso weiter.
+ganz — starte Heroes of the Storm selbst, melde dich an, nutze „Aktualisieren" über den Button im
+Fensterkopf und lass das Passwort auch dort leer: Battledeck legt das Konto aus dem Gelesenen an
+und bekommt das Passwort nie zu sehen. Was ohne Passwort fehlt, ist nur der automatische Start;
+Rang, Helden und Währungen aus dem Spiel auslesen funktioniert genauso weiter.
 
 ### Warum steht ein Konto mehrfach in der Liste?
 Das sind seine Regionen. Ein Konto bekommt eine Zeile je Region, in der es spielt, weil Rang,

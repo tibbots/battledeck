@@ -12,10 +12,9 @@ namespace Battledeck.Backend.Automation
     ///     is <c>null</c>, <c>null</c> only when the loot tab was not found at all.
     ///     <para>
     ///         Exists because <paramref name="LootChests" /> alone cannot say "at least one, exact
-    ///         count unreadable" - a single-digit badge (1 to 9) is invisible to
-    ///         <c>Windows.Media.Ocr</c> regardless of magnification (see
-    ///         <c>HeaderReader.HasBadgeBox</c>), so <c>CountLootChestsAsync</c> falls back to a
-    ///         pixel check for presence alone. Collapsing that down to a bare <c>int?</c> here
+    ///         count unreadable" - the digit of a badge showing 1 to 9 is only taken when it is read
+    ///         beyond doubt (see <c>HeaderReader.ReadLoneDigitAsync</c>), and otherwise
+    ///         <c>CountLootChestsAsync</c> falls back to a pixel check for presence alone. Collapsing that down to a bare <c>int?</c> here
     ///         would throw the one bit of information that check exists to produce - and it did,
     ///         until 25.08.2026: <c>HotsReadout.ReadHeader</c> only ever saw <c>null</c> for a 1-9
     ///         count and, correctly by its own rule ("don't overwrite on uncertainty"), left
@@ -105,6 +104,21 @@ namespace Battledeck.Backend.Automation
         /// </summary>
         private const double BadgePixelShare = 0.01;
 
+        /// <summary>
+        ///     What counts as a pixel of the digit inside the badge: near-white, blended edges
+        ///     included. Green separates it from the interior (below 20), the distance of blue
+        ///     to green from the blended edges of the violet border.
+        /// </summary>
+        private const int InkGreen = 96;
+
+        private const int InkBlueOverGreen = 60;
+
+        /// <summary>
+        ///     How many times a lone digit is put side by side before it is read. Measured on
+        ///     badge digits: once is never read, twice unreliably, three times always.
+        /// </summary>
+        private const int DigitCopies = 3;
+
         public static async Task<HeaderReading> ReadAsync(GameSession session,
             CancellationToken token = default)
         {
@@ -174,12 +188,23 @@ namespace Battledeck.Backend.Automation
         ///         and "no chests" would be a statement we do not have.
         ///     </para>
         /// </summary>
-        public static async Task<LootCount?> CountLootChestsAsync(GameSession session, Screenshot shot)
+        public static Task<LootCount?> CountLootChestsAsync(GameSession session, Screenshot shot)
         {
             var map = session.Map.Loot;
-            var area = session.Layout.Area(map.NavBar);
+            return CountLootChestsAsync(
+                shot,
+                session.Layout.Area(map.NavBar),
+                session.Layout.Length(map.BadgeReach)
+            );
+        }
+
+        internal static async Task<LootCount?> CountLootChestsAsync(
+            Screenshot shot,
+            (int X, int Y, int Width, int Height) area,
+            int reach
+        )
+        {
             var (x, y, width, height) = area;
-            var reach = session.Layout.Length(map.BadgeReach);
 
             var lines = await TextReader.ReadAsync(shot, x, y, width, height, BadgeUpscale);
             var read = BadgeIn(lines, reach);
@@ -198,12 +223,196 @@ namespace Battledeck.Backend.Automation
                 return new LootCount(retried, retried > 0);
             }
 
-            // STILL NO NUMBER, and now it is decided on pixels rather than on text. Whether
-            // the badge is there at all is a question text recognition cannot answer for us:
-            // it does not return a lone character, so a badge showing 1 to 9 is invisible to
-            // it - see HasBadgeBox.
-            var present = HasBadgeBox(shot, area, read.Tab, read.Next, reach);
-            return present ? new LootCount(null, true) : new LootCount(0, false);
+            // STILL NO NUMBER, and now it is decided on pixels rather than on text: whether
+            // the badge is there at all, and where its digit stands. Text recognition does
+            // not return a lone character - see HasBadgeBox and ReadLoneDigitAsync.
+            var window = BadgeWindow(area, read.Tab, read.Next, reach);
+            if (!HasBadgeBox(shot, window)) return new LootCount(0, false);
+
+            return new LootCount(await ReadLoneDigitAsync(shot, window), true);
+        }
+
+        /// <summary>
+        ///     The one digit of a badge showing 1 to 9, or <c>null</c> when there is any doubt.
+        ///     <para>
+        ///         Put side by side three times it is no longer a lone character, and the
+        ///         recognition returns it. The copies also vote: only three equal digits count.
+        ///     </para>
+        /// </summary>
+        internal static async Task<int?> ReadLoneDigitAsync(
+            Screenshot shot,
+            (int X, int Y, int Width, int Height) window
+        )
+        {
+            if (FindBadgeDigit(shot, window) is not { } box) return null;
+
+            var row = shot.Crop(box.X, box.Y, box.Width, box.Height).Repeat(DigitCopies);
+
+            foreach (var upscale in new[] { BadgeUpscale, BadgeUpscaleRetry })
+            {
+                var text = await TextReader.ReadTextAsync(row, 0, 0, row.Width, row.Height, upscale);
+                Log.Debug("Loot: lone digit at scale {Scale} read as {Text}", upscale, text);
+                if (LoneDigit(text) is { } digit) return digit;
+            }
+
+            return null;
+        }
+
+        /// <summary>Exactly three equal digits from 1 to 9 - a badge never shows 0.</summary>
+        internal static int? LoneDigit(string text)
+        {
+            return text.Length == DigitCopies && text[0] is >= '1' and <= '9' && text.All(c => c == text[0])
+                ? text[0] - '0'
+                : null;
+        }
+
+        /// <summary>
+        ///     Where the digit stands inside the badge, with a little of the interior around it
+        ///     and without the border. <c>null</c> when there is no closed border in the window
+        ///     or not exactly one character in it.
+        /// </summary>
+        internal static (int X, int Y, int Width, int Height)? FindBadgeDigit(
+            Screenshot shot,
+            (int X, int Y, int Width, int Height) window
+        )
+        {
+            if (FindBadgeInterior(shot, window) is not { } inner) return null;
+
+            var columns = Enumerable.Range(inner.X, inner.Width)
+                .Where(x => Enumerable.Range(inner.Y, inner.Height).Any(y => IsInk(shot[x, y])))
+                .ToList();
+            var rows = Enumerable.Range(inner.Y, inner.Height)
+                .Where(y => Enumerable.Range(inner.X, inner.Width).Any(x => IsInk(shot[x, y])))
+                .ToList();
+            if (columns.Count == 0) return null;
+
+            // A gap means two digits or something like "!", and no digit is wider than tall.
+            var width = columns[^1] - columns[0] + 1;
+            var height = rows[^1] - rows[0] + 1;
+            if (columns.Count != width || rows.Count != height || width > height) return null;
+
+            var margin = Math.Max(1, height / 5);
+            var left = Math.Max(inner.X, columns[0] - margin);
+            var top = Math.Max(inner.Y, rows[0] - margin);
+            var right = Math.Min(inner.X + inner.Width, columns[^1] + 1 + margin);
+            var bottom = Math.Min(inner.Y + inner.Height, rows[^1] + 1 + margin);
+            return (left, top, right - left, bottom - top);
+        }
+
+        /// <summary>
+        ///     The area enclosed by the badge border: the box around the largest connected
+        ///     patch of border pixels, with every mostly violet edge line peeled off.
+        /// </summary>
+        private static (int X, int Y, int Width, int Height)? FindBadgeInterior(
+            Screenshot shot,
+            (int X, int Y, int Width, int Height) window
+        )
+        {
+            var (left, top, right, bottom) = LargestBorderPatch(shot, window);
+
+            bool Column(int x) => Enumerable.Range(top, bottom - top + 1)
+                .Count(y => IsBorder(shot[x, y])) * 2 > bottom - top + 1;
+            bool Row(int y) => Enumerable.Range(left, right - left + 1)
+                .Count(x => IsBorder(shot[x, y])) * 2 > right - left + 1;
+
+            if (InsideOf(left, right, Column) is not { } innerLeft ||
+                InsideOf(right, left, Column) is not { } innerRight ||
+                InsideOf(top, bottom, Row) is not { } innerTop ||
+                InsideOf(bottom, top, Row) is not { } innerBottom)
+                return null;
+
+            return innerRight > innerLeft && innerBottom > innerTop
+                ? (innerLeft, innerTop, innerRight - innerLeft + 1, innerBottom - innerTop + 1)
+                : null;
+        }
+
+        /// <summary>
+        ///     The first line behind the border, coming from one edge of its box. The border
+        ///     may start a little further in: at an uneven scale it bleeds onto a part of the
+        ///     next line, and that line belongs to the box without being mostly violet.
+        /// </summary>
+        private static int? InsideOf(int edge, int opposite, Func<int, bool> isBorderLine)
+        {
+            var step = Math.Sign(opposite - edge);
+            var depth = Math.Abs(opposite - edge) / 4;
+
+            var line = edge;
+            while (!isBorderLine(line))
+            {
+                if (Math.Abs(line - edge) >= depth) return null;
+                line += step;
+            }
+
+            while (line != opposite && isBorderLine(line)) line += step;
+            return line == opposite ? null : line;
+        }
+
+        private static (int Left, int Top, int Right, int Bottom) LargestBorderPatch(
+            Screenshot shot,
+            (int X, int Y, int Width, int Height) window
+        )
+        {
+            var best = (Left: 0, Top: 0, Right: -1, Bottom: -1);
+            var most = 0;
+            var seen = new HashSet<(int X, int Y)>();
+            var open = new Queue<(int X, int Y)>();
+
+            void Visit(int x, int y)
+            {
+                if (x < window.X || y < window.Y) return;
+                if (x >= window.X + window.Width || y >= window.Y + window.Height) return;
+                if (IsBorder(shot[x, y]) && seen.Add((x, y))) open.Enqueue((x, y));
+            }
+
+            for (var startY = window.Y; startY < window.Y + window.Height; startY++)
+            for (var startX = window.X; startX < window.X + window.Width; startX++)
+            {
+                Visit(startX, startY);
+                var box = (Left: startX, Top: startY, Right: startX, Bottom: startY);
+                var size = 0;
+
+                while (open.TryDequeue(out var point))
+                {
+                    size++;
+                    box = (Math.Min(box.Left, point.X), Math.Min(box.Top, point.Y),
+                        Math.Max(box.Right, point.X), Math.Max(box.Bottom, point.Y));
+                    for (var dy = -1; dy <= 1; dy++)
+                    for (var dx = -1; dx <= 1; dx++)
+                        Visit(point.X + dx, point.Y + dy);
+                }
+
+                if (size <= most) continue;
+                most = size;
+                best = box;
+            }
+
+            return best;
+        }
+
+        private static bool IsBorder((byte R, byte G, byte B) color)
+        {
+            return color.B >= BadgeBlue && color.B > color.G + BadgeBlueOverGreen && color.R > color.G;
+        }
+
+        private static bool IsInk((byte R, byte G, byte B) color)
+        {
+            return color.G >= InkGreen && color.B <= color.G + InkBlueOverGreen;
+        }
+
+        /// <summary>
+        ///     The strip beside the loot tab in which its badge can stand, in points of the
+        ///     capture - see <see cref="HasBadgeBox" /> for why it ends where it does.
+        /// </summary>
+        private static (int X, int Y, int Width, int Height) BadgeWindow(
+            (int X, int Y, int Width, int Height) area,
+            TextLine tab,
+            TextLine? next,
+            int reach
+        )
+        {
+            var from = tab.X + tab.Width;
+            var to = Math.Min(Math.Min(next?.X ?? int.MaxValue, from + reach), area.Width);
+            return (area.X + from, area.Y, Math.Max(0, to - from), area.Height);
         }
 
         /// <summary>
@@ -253,9 +462,10 @@ namespace Battledeck.Backend.Automation
         ///         badge reading <c>9</c> comes back from no magnification between 1 and 12,
         ///         from no crop - not even from one holding <c>BEUTE</c>, the badge and
         ///         <c>REPLAYS</c> at once, which returns the two words and skips the digit
-        ///         between them. Two digits read from magnification 3 on. So the range 1 to 9
-        ///         is unreachable by reading, and "no number" must not be allowed to mean "no
-        ///         chests" - that is the false zero this whole detour exists to prevent.
+        ///         between them. Two digits read from magnification 3 on. The digit is read by
+        ///         a detour (<see cref="ReadLoneDigitAsync" />) that may decline, and "no
+        ///         number" must not be allowed to mean "no chests" - that is the false zero
+        ///         this check exists to prevent.
         ///     </para>
         ///     <para>
         ///         <b>Where it looks</b>: from the end of the word to the start of the next
@@ -273,31 +483,26 @@ namespace Battledeck.Backend.Automation
         ///         times below the measurement and infinitely above the counter-measurement.
         ///     </para>
         /// </summary>
-        private static bool HasBadgeBox(Screenshot shot, (int X, int Y, int Width, int Height) area,
-            TextLine tab, TextLine? next, int reach)
+        private static bool HasBadgeBox(
+            Screenshot shot,
+            (int X, int Y, int Width, int Height) window
+        )
         {
-            var from = tab.X + tab.Width;
-            var to = Math.Min(Math.Min(next?.X ?? int.MaxValue, from + reach), area.Width);
-            if (to <= from) return false;
-
             var violet = 0;
             var total = 0;
 
-            for (var cx = from; cx < to; cx++)
-            for (var cy = 0; cy < area.Height; cy++)
+            for (var px = window.X; px < window.X + window.Width; px++)
+            for (var py = window.Y; py < window.Y + window.Height; py++)
             {
-                var px = area.X + cx;
-                var py = area.Y + cy;
                 if (px < 0 || py < 0 || px >= shot.Width || py >= shot.Height) continue;
 
                 total++;
-                var (r, g, b) = shot[px, py];
-                if (b >= BadgeBlue && b > g + BadgeBlueOverGreen && r > g) violet++;
+                if (IsBorder(shot[px, py])) violet++;
             }
 
             var share = total == 0 ? 0 : (double)violet / total;
             Log.Debug("Loot: badge box {Violet} of {Total} pixels = {Share:P1} in {From}..{To}",
-                violet, total, share, from, to);
+                violet, total, share, window.X, window.X + window.Width);
 
             return share >= BadgePixelShare;
         }

@@ -95,9 +95,8 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
 
     /// <summary>
     ///     The account this dialog was opened for - <c>null</c> for the "+" button, the account
-    ///     itself when editing. Kept only for <see cref="Execute" />'s reactivation check: is the
-    ///     e-mail just typed the SAME account already open here (an ordinary save), or a
-    ///     DIFFERENT, archived one this save is about to collide with.
+    ///     itself when editing. It is what the save replaces, also under a new e-mail, and what
+    ///     tells the account's own e-mail from one that is taken - see <see cref="EmailTaken" />.
     /// </summary>
     private readonly BattlenetAccount? _originalAccount;
 
@@ -827,7 +826,7 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
         // field a human may not want to hand this application at all, and every other feature
         // stays usable without it. What it costs instead is the row's start menu, which hides
         // itself for an account with no password - see AccountCardViewModel.BuildStartOptions.
-        SaveButtonEnabled = !string.IsNullOrEmpty(_email) && AnyGameChecked;
+        SaveButtonEnabled = TypedEmail.Length > 0 && !EmailTaken && AnyGameChecked;
 
         // Name and discriminator are deliberately NO LONGER in the condition - they are read,
         // not typed, and a new account does not have them yet.
@@ -836,14 +835,28 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
 
     private string MissingFieldHint()
     {
-        if (string.IsNullOrEmpty(_email)) return Strings.Current["dialog.needEmail"];
+        if (TypedEmail.Length == 0) return Strings.Current["dialog.needEmail"];
+        if (EmailTaken) return Strings.Current["dialog.emailTaken"];
         if (!AnyGameChecked) return Strings.Current["dialog.needGame"];
         return "";
     }
 
+    /// <summary>Without the blanks of a pasted address, which would hide that it is taken.</summary>
+    private string TypedEmail => (_email ?? "").Trim();
+
+    /// <summary>
+    ///     Would saving overwrite another account? A new account under an archived one's e-mail
+    ///     is no conflict, it restores that account - see <see cref="Execute" />.
+    /// </summary>
+    private bool EmailTaken =>
+        _battlenetAccountGateway.FindByEmail(TypedEmail) is { } owner &&
+        (_originalAccount == null ? !owner.Inactive : !owner.Equals(_originalAccount));
+
     private void Ok()
     {
-        DialogResult = true;
+        // The list can change while the dialog is open: a run saves its account at the end.
+        RefreshDialog();
+        if (SaveButtonEnabled) DialogResult = true;
     }
 
     public void Execute(bool? success)
@@ -857,13 +870,11 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
         // exactly the region that was just open would be lost.
         StashRegion();
 
-        // Saving under an e-mail that already belongs to a DIFFERENT, archived account turns
-        // this save into a reactivation instead of letting AddOrUpdate's Remove+Add (identity
-        // is the e-mail alone) quietly replace that account with a blank one of the same name.
-        // ReferenceEquals against the account THIS dialog opened for: editing an account and
-        // leaving its own e-mail untouched must stay an ordinary save, not "reactivate myself".
-        var existing = _battlenetAccountGateway.FindByEmail(Email!);
-        var reactivating = existing is { Inactive: true } && !ReferenceEquals(existing, _originalAccount);
+        // Saving the "+" dialog under the e-mail of an archived account turns this save into a
+        // reactivation instead of letting AddOrUpdate's Remove+Add (identity is the e-mail
+        // alone) quietly replace that account with a blank one of the same name.
+        var existing = _battlenetAccountGateway.FindByEmail(TypedEmail);
+        var reactivating = _originalAccount == null && existing is { Inactive: true };
 
         var account = new BattlenetAccount
         {
@@ -873,7 +884,7 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
             // starts with - it never had one of its own to begin with.
             Name = reactivating ? existing!.Name : _name,
             Discriminator = reactivating ? existing!.Discriminator : _discriminator,
-            Email = Email!,
+            Email = TypedEmail,
 
             // Blank means "leave it as it is", not "clear it": a "+" dialog that happens to
             // collide with an archived account has no pre-filled password or notes to compare
@@ -922,7 +933,8 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
                 account.Email);
         }
 
-        _battlenetAccountGateway.AddOrUpdate(account);
+        if (_originalAccount == null) _battlenetAccountGateway.AddOrUpdate(account);
+        else _battlenetAccountGateway.Replace(_originalAccount, account);
     }
 
     /// <summary>

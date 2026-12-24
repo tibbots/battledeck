@@ -62,6 +62,9 @@ row.archive: Archivieren
 row.archiveHint: Archivieren - das Konto bleibt, es verlässt nur die Liste
 row.restore: Zurückholen
 row.restoreHint: Aus dem Archiv zurückholen
+row.delete: Löschen
+row.deleteConfirm: Wirklich löschen?
+row.deleteHint: "Löscht das Konto endgültig, mit allen Regionen. Vorhandene Sicherungen im Datenordner enthalten es weiterhin, samt Passwort."
 row.regionHint: "{0} - Rang, Helden und Währungen darunter gehören zu dieser Region"
 row.penaltyOne: 1 Strafspiel
 row.penaltyMany: "{0} Strafspiele"
@@ -110,12 +113,23 @@ run.stepDone: Fertig
 run.bringToFront: Warte darauf, dass Heroes of the Storm vorn ist ...
 run.backToFront: Hol Heroes of the Storm wieder nach vorn ...
 run.regionWaiting: Warte auf deine Antwort
+run.tagCheck: "Kein Konto trägt {0} - lese ein zweites Mal ..."
 run.cancel: Abbrechen
 run.close: Schließen
 run.timeout: "Der Client kam in {0} Sekunden nicht in den Vordergrund."
 run.cancelled: Abgebrochen.
 # region.pick* sit here, not with region.europe/americas/asia below - they belong to this dialog, not to the enum.
 region.pickQuestion: "{0} ist angemeldet. Der Client sagt nicht, in welcher Region er spielt - wähle sie."
+account.pickQuestion: "{0} ist angemeldet, und kein Konto in der Liste trägt diesen Battletag. Welches Konto ist es?"
+account.noBattletag: noch kein Battletag
+account.archived: archiviert
+account.search: Suche
+account.noMatch: Kein Konto passt zur Suche.
+account.createNew: Neues Konto anlegen
+account.renameNotice: "Aus {0} wird {1}, und Rang und Helden werden mit dem überschrieben, was das Spiel jetzt zeigt. Das ist nur richtig, wenn du dieses Konto im Spiel umbenannt hast."
+account.renameConfirm: Ja, es wurde umbenannt
+account.back: Zurück zur Liste
+account.newHint: "E-Mail und Passwort sind optional: Ohne sie kann Battledeck {0} nicht selbst anmelden, das Auslesen funktioniert aber trotzdem, und du kannst sie später nachtragen, indem du das Konto bearbeitest."
 
 # =========================================================== Reuse guide ===========
 # The account row's version of the run guide above: reusing a client that is already
@@ -161,6 +175,7 @@ dialog.placements: PLATZIERUNG
 dialog.placementsPending: Platzierung offen
 dialog.placementsHint: "Es stehen noch Platzierungsspiele aus (meist 3).\nDer Rang bleibt gespeichert, er wird nur als noch nicht gültig gezeigt."
 dialog.needEmail: E-Mail fehlt
+dialog.emailTaken: diese E-Mail gehört bereits zu einem anderen Konto
 dialog.needGame: wähle mindestens ein Spiel und eine Region dafür
 
 # =========================================================== Hero picker ===========
@@ -333,6 +348,7 @@ problem.runBusy: Ein Spieldurchlauf läuft bereits - warte, bis er fertig ist.
 problem.runNotATag: "Das Profil zeigt '{0}' - das ist kein Battletag. Es wird nichts geschrieben."
 problem.runEmailTaken: "Die E-Mail '{0}' gehört bereits zu einem anderen Konto in Battledeck - prüfe auf einen Tippfehler. Es wird nichts geschrieben."
 problem.runAmbiguousTag: "Der Battletag '{0}' gehört zu mehr als einem Konto in Battledeck - mehrdeutig. Es wird nichts geschrieben."
+problem.runTagUnconfirmed: "Das Profil zeigte '{0}', die zweite Aufnahme '{1}' - uneindeutig. Es wird nichts geschrieben."
 
 # =========================================================== Error window ==========
 error.title: Anwendungsfehler

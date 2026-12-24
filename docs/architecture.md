@@ -66,6 +66,7 @@ Battledeck/
       HeaderReader.cs      gold, shards, gems, chest counter
       ProfileReader.cs     rank, placement state, account level, battletag - all as text
       LootOpener.cs        opens all loot chests, counter as stop condition
+      LootTally.cs         its bookkeeping: rounds, opened chests, when to abort
       PenaltyReader.cs     deserter status: symbol by colour, count from the hint text
       PlayScreen.cs        switches to PLAY and there to ARAM
   UI/
@@ -75,8 +76,8 @@ Battledeck/
                          (they live here, not in ViewModel/)
                          RunGuide walks a human through a run against a client that is
                          already up - it exists because only a human can put that client
-                         in the foreground, and clicks land nowhere else. The region
-                         question is a step inside it, not a second window
+                         in the foreground, and clicks land nowhere else. The account
+                         and region questions are asked inside it, not in a second window
       ViewModel/         Main, Accounts, AccountCard, Settings, UpdateOffer, RunningGame
                          UpdateOffer is ONE object for two places - the version chip in
                          the header and the ABOUT & UPDATES card in the settings
@@ -373,9 +374,11 @@ together when changing one:
 | Account identity = **email alone** (`Equals`/`GetHashCode`) | `BattlenetAccount` |
 | Sorting (`CompareTo`) by `Name` instead | `BattlenetAccount` |
 
-Consequence of "identity = email": `AddOrUpdate` does `Remove` + `Add`. If the user changes the
-email of an existing account, a **second** entry appears instead of an update. Known, see
-[Known issues](changing-things.md#known-issues).
+Consequence of "identity = email": `AddOrUpdate` does `Remove` + `Add` and finds the old entry only
+under an unchanged email. The dialog therefore saves an edited account through
+`BattlenetAccountGateway.Replace`, which takes the old account along and swaps it in one save. An
+email that belongs to another account is refused there, and the dialog disables its save button
+before that.
 
 > **Trap on every new property on `BattlenetAccount`**: YamlDotNet serialises **every** public
 > property. A computed value therefore lands in `data.yaml` as its own key — carried twice and

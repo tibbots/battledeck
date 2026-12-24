@@ -29,8 +29,9 @@ marcha.** Todo lo que sigue explica cómo.
   automático — inicia sesión en la cuenta tú mismo dentro de Heroes of the Storm y luego léela
   con el botón descrito más abajo. Lo único que desaparece es el menú de inicio de la fila: sin
   contraseña no tiene nada que escribir en la pantalla de inicio de sesión del juego.
-* Archiva las cuentas que ya no usas en lugar de eliminarlas — **no hay botón de eliminar**, y es
-  a propósito: un clic equivocado en una lista de filas parecidas no debería ser el último paso
+* Archiva las cuentas que ya no usas. **Solo se puede eliminar una cuenta archivada**, y hace falta
+  un segundo clic para confirmarlo: un clic equivocado en una lista de filas parecidas no debería
+  ser el último paso
 * **Añadir de nuevo una cuenta con un correo que ya está archivado la restaura en lugar de
   duplicarla.** Su battletag, rango, héroes y cada región que tuvo marcada alguna vez se
   conservan; solo lo que realmente escribas o leas esta vez los sobrescribe.
@@ -47,7 +48,9 @@ marcha.** Todo lo que sigue explica cómo.
 ![El menú de la fila](docs/images/es/actions-menu.png)
 
 Una cuenta archivada no desaparece, solo se aparta. El interruptor de la barra de herramientas
-muestra esa otra mitad de la lista, y el mismo botón de la fila la devuelve a su sitio.
+muestra esa otra mitad de la lista, y el mismo botón de la fila la devuelve a su sitio. *Eliminar*,
+justo debajo, borra la cuenta definitivamente, con todas sus regiones; las copias de seguridad
+existentes en la carpeta de datos la siguen conteniendo, contraseña incluida.
 
 ![Las cuentas archivadas](docs/images/es/archive.png)
 * Marca qué juegos juega cada cuenta: Heroes of the Storm, Overwatch, World of Warcraft, Diablo
@@ -105,8 +108,9 @@ escribe: aparece la primera vez que la cuenta se lee.
   Storm está en marcha, aparece un botón en la parte superior de la ventana de Battledeck. Haz
   clic en él y la aplicación lee esa cuenta de la misma forma, sin tocar el inicio de sesión del
   propio juego: no cierra la sesión de nadie ni cierra nada. Inicia sesión con un battletag que
-  Battledeck nunca ha visto, y el botón crea la cuenta al instante en lugar de rechazarla — sin
-  contraseña guardada, sin correo escrito, sin preguntar nada.
+  Battledeck nunca ha visto, y te pregunta cuál de tus cuentas es — una escrita a mano o una a la
+  que cambiaste el nombre — o crea una nueva. Para una nueva te ofrece guardar el correo y la
+  contraseña; ambos pueden quedar en blanco.
 * **Abre los cofres.** Primero abre todos los cofres pendientes, así que las cifras que siguen
   son las de después de abrirlos, no las de antes.
 * **Rotación libre de héroes.** La rotación se repite según un calendario anual, y ese calendario
@@ -287,10 +291,10 @@ como lo que es: un almacén de contraseñas.
 
 ### ¿Tengo que darle mi contraseña a Battledeck?
 No. Deja el campo de la contraseña en blanco al añadir una cuenta a mano, o sáltate el diálogo
-por completo — inicia Heroes of the Storm tú mismo, inicia sesión y usa «Actualizar» en el botón
-de la parte superior de la ventana: Battledeck crea la cuenta a partir de lo que lee y nunca llega
-a ver la contraseña. Lo único que falta sin ella es el inicio automático; leer el rango, los
-héroes y las monedas del juego sigue funcionando igual.
+por completo — inicia Heroes of the Storm tú mismo, inicia sesión, usa «Actualizar» en el botón
+de la parte superior de la ventana y deja la contraseña en blanco también ahí: Battledeck crea la
+cuenta a partir de lo que lee y nunca llega a ver la contraseña. Lo único que falta sin ella es
+el inicio automático; leer el rango, los héroes y las monedas del juego sigue funcionando igual.
 
 ### ¿Por qué una misma cuenta aparece más de una vez?
 Son sus regiones. Una cuenta obtiene una fila por cada región en la que juega, porque el rango,

@@ -190,9 +190,10 @@ it was written for.
 
 ```
   Bring the client to the front   waits for IsForemostAndPlayable
-  Identify the account            AttachToRunning, profile overlay, FindByBattletag
+  Identify the account            AttachToRunning, profile overlay, FindByBattletag;
+                                  an unknown tag is read twice, then asked right here
   Settle the region               derived, or asked right here
-  Read the values                 waits AGAIN if the region was asked, then HotsReadout
+  Read the values                 waits AGAIN if anything was asked, then HotsReadout, then saves
   Done                            ARAM marker
 ```
 
@@ -246,45 +247,98 @@ battletag read ──► shape valid (NAME#DIGITS)? ──no──► nothing, w
         │
         no
         ▼
-   placeholder e-mail already taken? ──yes──► nothing, warn (address collision)
+   any account in the list? ──no──► new account (below)
         │
-        no
+       yes
         ▼
-   create it: name + discriminator + battletag from the profile,
-   password empty, e-mail is the placeholder — nothing asked
+   second capture: same tag? ──no──► nothing, warn
         │
+       yes
         ▼
+   ask: whose is it? ◄───────────────────────────┐
+        │                                        │ back
+        ├─ cancelled ──► nothing                 │
+        ├─ new account (below) ──► form ─────────┤
+        ├─ account without a battletag ──► link  │
+        └─ account with a battletag ──► notice ──┤
+                                                 └─ confirmed ──► link
+
+   new account: form with e-mail and password, both optional
+           cancelled ──► nothing
+           e-mail already taken? ──yes──► message, the form stays
+           else name + discriminator from the profile, password as typed,
+           e-mail as typed or the placeholder
+   link:   a copy of the account with name + discriminator from the profile
+
+   either way:
    region settled ──cancelled──► nothing
         │
         ▼
-   read and write
+   client in front again ──cancelled──► nothing
+        │
+        ▼
+   read ──cancelled──► nothing
+        │
+        ▼
+   save
 ```
 
-**There is deliberately no confirming second reading here**, unlike the rename case. Two captures of
-the same static overlay are the same pixels and yield the same misreading — the guard would be
-theatre. What actually guards this path sits on the other side: the tag has to match a stored
+**A tag that matches needs no second reading**, unlike the rename case. It has to match a stored
 account **character for character**, and the realistic slips (`I`/`l`, `0`/`O`, `5`/`S`) turn a
-battletag into a string that matches nothing, and then nothing is written or created — the same
-safe outcome an unmatched tag always had.
+battletag into a string that matches nothing.
+
+**A tag nobody carries is exactly where such a slip ends up**, so there the overlay is opened a
+second time, and a different result writes nothing. It happens **before** the question: answering
+takes the client out of the front, and nothing could be read or clicked after it.
 
 **Two accounts carrying the same battletag count as no answer, and it stays that way.** Identity
 here is the e-mail, so nothing stops two entries from carrying the same tag; picking one of the
 two would write a whole reading into an account chosen by list order. `FindByBattletag` answers a
-missing tag and an ambiguous one identically, with `null` — and since a missing tag now creates an
-account instead of refusing (next paragraph), the ambiguous case needs a check of its own so it
+missing tag and an ambiguous one identically, with `null` — and since a missing tag can be linked or
+become an account (next paragraphs), the ambiguous case needs a check of its own so it
 does not fall into the same branch: `BattlenetAccountGateway.IsAmbiguousBattletag` asks the one
 question `FindByBattletag` cannot, and `RunGuideViewModel` fails the run on it before
-`CreateAccount` is ever reached.
+anything is asked or created.
 
-**A battletag nobody carries creates the account instead of refusing it — since 25.08.2026.**
-Whoever wants an account without ever typing a password starts Heroes of the Storm themselves,
-signs in, and this is what creates it: name, discriminator and battletag come from the profile
-overlay, the password stays empty on purpose, and the e-mail is a placeholder built from the same
-battletag (`BattlenetAccount.PlaceholderEmail`) rather than asked for — nothing is left this step
-could still need. The one way this still refuses is a placeholder address that already belongs to
-a real, hand-typed account under that exact e-mail; `RunGuideViewModel.CreateAccount` checks for
-it and warns rather than silently colliding. `AccountCardViewModel` hides such an account's start
-menu — there is no password to type into the login form with — reading still works from here.
+**A battletag nobody carries is asked about, because it may well belong to somebody in the list.**
+An account typed in with e-mail and password has no battletag until it is read once, and one renamed
+at Blizzard still carries the old tag. Creating an account on the spot would duplicate both.
+
+- **The order is the likelihood** (`BattlenetAccountGateway.LinkCandidates`): accounts without a
+  battletag, then active ones that carry another, then the archive — last even without a battletag,
+  and marked as archived. "Create new account" stands below the list.
+- **The search box above the list follows the rule of the main list**
+  (`BattlenetAccountGateway.Contains`: name, number, whole battletag or e-mail) and keeps the order.
+  The list keeps its height while somebody types, "Create new account" stays, and going back from
+  the notice keeps the text. The box does not take the focus: the game is in front when the question
+  appears.
+- **An account that already carries a battletag gets a notice first**: which tag becomes which, that
+  rank and heroes are overwritten, and that this is only right after a rename in the game. One wrong
+  click there would put one account's values into another.
+- **Linking changes name and discriminator and nothing else** (`BattlenetAccount.LinkedTo`). The
+  e-mail is the identity, so saving replaces the old entry.
+
+**The run works on a copy and saves once**, after the reading. The account objects are shared with
+the list, so changing one early — its tag, or the region added below — would show in the list and
+reach `data.yaml` with the next unrelated save, even after a cancelled run. That holds for an account
+found by its tag as well: cancelling at any point before the save leaves nothing behind. The reading
+itself does not stop halfway; its result is dropped.
+
+**An empty list, or the answer "new account", leads to a form for e-mail and password.** Name,
+discriminator and battletag come from the profile overlay. Both fields are optional, so the button
+is never disabled:
+
+- **Without an e-mail** the account gets a placeholder built from the battletag
+  (`BattlenetAccount.PlaceholderEmail`), without a password it has none. `AccountCardViewModel` hides
+  the start menu if either is missing — reading still works from here.
+- **An e-mail that belongs to any account, archived included, is refused**, a taken placeholder
+  too. The e-mail is the identity, so saving would replace that account. The form stays open with a
+  message.
+- **"Back to the list" is missing when the list is empty**, there is nothing to go back to.
+- **The password leaves the view model with the answer.** The guide stays open long after it.
+- **The form does not take the focus**, for the same reason as the search box above.
+
+`BattlenetAccount.FromClient` builds the account; it is saved with everything else after the reading.
 
 ### Which region
 
@@ -312,7 +366,8 @@ flow cannot survive. That window is gone; what survived of it is the `RegionChoi
 `RunGuideViewModel`.
 
 **Answering means alt-tabbing away from the game**, so the step *after* the question waits for the
-client to come back before it clicks anything. For an account with one region nothing is asked and
+client to come back before it clicks anything. The same wait covers the account question: nothing
+between the two clicks. For a known account with one region nothing is asked and
 that second wait returns immediately — which is the normal case, and the reason the question is
 only asked when it has to be.
 
@@ -444,9 +499,10 @@ individually put when a run did not read them — a number from yesterday is bet
 caused by one blurred capture.
 
 **`name` and `discriminator` belong to the written set too** — but only under three conditions at
-once, and this is the most delicate write in the whole app. This is also the *only* path by which
-a battletag reaches `data.yaml`; the dialog has no field for it. A freshly created account carries
-two empty strings until it has been started and read once.
+once, and this is the most delicate write in the whole app. This is the path from an account row;
+the header chip links or creates by asking, see [Who is signed in](#who-is-signed-in). There is no
+third: the dialog has no field for a battletag, and an account typed in there carries
+two empty strings until it has been read once.
 
 ```
 Reading 1 ──► battletag matches? ──yes──► write as usual (the normal case, one capture)

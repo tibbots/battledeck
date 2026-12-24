@@ -173,6 +173,18 @@ namespace Battledeck.Backend.Automation
             return new Screenshot(buffer, width, height);
         }
 
+        /// <summary>The same image several times side by side.</summary>
+        internal Screenshot Repeat(int times)
+        {
+            var buffer = new byte[_pixels.Length * times];
+            var row = Width * BytesPerPixel;
+            for (var y = 0; y < Height; y++)
+            for (var i = 0; i < times; i++)
+                Array.Copy(_pixels, y * row, buffer, (y * times + i) * row, row);
+
+            return new Screenshot(buffer, Width * times, Height);
+        }
+
         /// <summary>
         ///     Mean deviation from a second capture within an area, in color steps (0..255).
         ///     This makes it possible to tell whether a screen has finished building without

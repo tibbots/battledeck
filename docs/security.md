@@ -38,6 +38,10 @@ reasons" without asking, but do not make it worse either:
   `data.yaml`, so up to ten copies of the credential file live beside the current one. The ZIP
   carries no password and is not meant to: it makes the folder countable, it protects nothing.
   Whoever treats `~/.smurftown/` as a password store has to treat `backups/` as one as well.
+- **Deleting an account does not reach the backups.** "Delete" in the archive removes it from
+  `data.yaml`; every `backups/{version}.zip` written before still contains it with its password,
+  until ten newer ones have pushed it out. Rewriting them would take away the only way back from a
+  wrong deletion. The tooltip of the entry says so.
 
 Fell away with the removal of the Windows users: the Windows password equal to the user name, the
 administrator rights (`app.manifest` stands on `asInvoker`), and `psexec` with the password in the

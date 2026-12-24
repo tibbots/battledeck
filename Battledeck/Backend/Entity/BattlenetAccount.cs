@@ -61,9 +61,8 @@ namespace Battledeck.Backend.Entity
 
         /// <summary>
         ///     A synthetic e-mail for an account created from a running client whose human does
-        ///     not want to hand this application a real address either - the header chip's
-        ///     account-creation branch (<c>RunGuideViewModel.CreateAccount</c>) is the only
-        ///     caller. Built from the battletag alone: <c>NAME.12345@change.me</c>.
+        ///     not want to hand this application a real address either - <see cref="FromClient" />
+        ///     is the only caller. Built from the battletag alone: <c>NAME.12345@change.me</c>.
         ///     <para>
         ///         <b>Why a fake address and not a genuinely optional field.</b> Identity in this
         ///         application is the e-mail alone (see <see cref="Equals(object?)" />) - every
@@ -83,6 +82,34 @@ namespace Battledeck.Backend.Entity
         public static string PlaceholderEmail(string name, string discriminator)
         {
             return $"{name}.{discriminator}@{PlaceholderEmailDomain}";
+        }
+
+        /// <summary>
+        ///     A new account for the battletag a running client shows. E-mail and password are
+        ///     optional: a blank e-mail becomes the <see cref="PlaceholderEmail" />, an empty
+        ///     password stays empty. Whether the e-mail is still free is the caller's question.
+        /// </summary>
+        /// <exception cref="ArgumentException">The text is not a battletag.</exception>
+        public static BattlenetAccount FromClient(
+            string battletag,
+            string email,
+            string password
+        )
+        {
+            if (!TrySplitBattletag(battletag, out var name, out var discriminator))
+                throw new ArgumentException($"'{battletag}' is not a battletag.", nameof(battletag));
+
+            return new BattlenetAccount
+            {
+                Name = name,
+                Discriminator = discriminator,
+                Email = string.IsNullOrWhiteSpace(email)
+                    ? PlaceholderEmail(name, discriminator)
+                    : email.Trim(),
+                Password = password,
+                Notes = "",
+                LatestInteractionAt = DateTime.Now
+            };
         }
 
         /// <summary>
@@ -174,6 +201,7 @@ namespace Battledeck.Backend.Entity
         ///     Archived - the account keeps existing, but no longer shows up in the overview.
         ///     This is deliberately not a deletion: the credentials are the actual value of
         ///     the app, and a mis-click in a list of 27 rows would otherwise be unrecoverable.
+        ///     Only an archived account can be deleted, see <c>BattlenetAccountGateway.Remove</c>.
         ///     <para>
         ///         Not <c>required</c> and with a default of <c>false</c>, like every field
         ///         added afterwards: existing <c>data.yaml</c> files don't know the key,
@@ -323,6 +351,31 @@ namespace Battledeck.Backend.Entity
             var fresh = new HotsRegionData();
             HotsByRegion[region] = fresh;
             return fresh;
+        }
+
+        /// <summary>
+        ///     An independent copy, game state included. The run guide works on one, so that a
+        ///     cancelled run leaves the account the list shows untouched.
+        /// </summary>
+        public BattlenetAccount Copy()
+        {
+            // MemberwiseClone, so that a field added later cannot be forgotten here.
+            var copy = (BattlenetAccount)MemberwiseClone();
+            copy._regionsByGame = _regionsByGame.ToDictionary(entry => entry.Key, entry => entry.Value.ToList());
+            copy.HotsByRegion = HotsByRegion.ToDictionary(entry => entry.Key, entry => entry.Value.Copy());
+            return copy;
+        }
+
+        /// <summary>
+        ///     A <see cref="Copy" /> of this account under another battletag; everything else
+        ///     stays. The e-mail is the identity, so saving the copy replaces this account.
+        /// </summary>
+        public BattlenetAccount LinkedTo(string name, string discriminator)
+        {
+            var linked = Copy();
+            linked.Name = name;
+            linked.Discriminator = discriminator;
+            return linked;
         }
 
         public string Battletag()

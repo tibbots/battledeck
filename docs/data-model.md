@@ -421,17 +421,26 @@ see [`assets.md`](assets.md).
 
 ## Archive
 
-An account one no longer needs is **archived, not deleted**. One field on `BattlenetAccount`:
+An account one no longer needs is **archived first, and only then can it be deleted**. One field on
+`BattlenetAccount`:
 
 ```yaml
 inactive: true   # absent in old files, default false
 ```
 
-- **There is no delete function in the UI**, and that is deliberate. The credentials are the actual
-  value of this app; a misclick in a list of 27 similar-looking rows must not be the last step.
-  `BattlenetAccountGateway.Remove` still exists but is called by no button — whoever really wants
-  to delete tidies up `data.yaml` by hand.
-- **It is set solely via the fourth entry of the row menu** (`ArchiveCommand`), not in the dialog.
+- **Delete exists only in the archive, and it takes two clicks.** The credentials are the actual
+  value of this app; a misclick in a list of 27 similar-looking rows must not be the last step. So
+  the row menu shows the entry (`DeleteCommand`) on archived accounts only, the first click turns
+  its label into "Really delete?" with the menu still open, and the second deletes. Closing the menu
+  or binding the row to another account disarms it. A double-click counts as one click, and so does
+  a held Enter.
+- **The gateway refuses it as well**: `BattlenetAccountGateway.Remove` throws for an account that is
+  not archived, going by the stored entry and not by the object handed in. If the save fails, the
+  account goes back into the list, or the next save would delete it after all.
+- **Deleting takes the whole account, all regions**, although the menu hangs on one region's row.
+  It is refused while a game run is in progress, because a run saves its account at the end and
+  would bring it back. Backups keep the account, see [security.md](security.md#deliberate-trade-offs).
+- **`inactive` is set solely via the fourth entry of the row menu** (`ArchiveCommand`), not in the dialog.
   There it runs along as a silent pass-through — without it an archived account would be active
   again after the next save in the dialog, because `Execute` builds a **new** account.
 - **The feedback is the row disappearing**, hence no toast. To undo, switch to the archive at the

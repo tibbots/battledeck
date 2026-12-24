@@ -21,6 +21,31 @@ nothing else on the line.
 
 ## [Upcoming]
 
+- **An archived account can be deleted.** The row menu in the archive has a new entry, "Delete",
+  which asks once more before it acts. It removes the account for good, with all its regions.
+  Backups that already exist in the data folder still contain it, including its password.
+- **Refreshing from a running game no longer creates a duplicate** of an account you typed in by
+  hand or renamed at Blizzard. When nobody in the list carries the battletag, Battledeck asks which
+  account it belongs to, with a search box above the list, and links it there with password, notes
+  and regions kept. A new account is one of the answers, and a new account can now be given its
+  e-mail and password right there, with an empty list too; both are optional. Before it renames an
+  account that already has a battletag, it says so and asks again.
+- **The battletag is read again while a boost is active.** The boost icon next to the number made
+  Battledeck miss the number, and the profile was turned down as "not a battletag".
+- **Cancelling a refresh from a running game writes nothing**, even while the values are being
+  read. It used to save what it had read.
+- **One to nine unopened loot chests are now counted.** The badge in the game was too short to be
+  read with a single digit, so the row had no number for them. If the digit is not read beyond
+  doubt, the row still shows none rather than a guess.
+- **Opening chests no longer stops early or reports too many** when the game swallows a keypress
+  while the number on the badge cannot be read.
+- **Changing the e-mail of an account no longer creates a duplicate.** The account keeps its
+  battletag, password, notes, regions and everything read from the game. An e-mail that already
+  belongs to another account, archived ones included, cannot be saved, and the dialog says why.
+- **Adding an account under the e-mail of an active one no longer overwrites that account.** The
+  dialog says that the e-mail is taken. An archived account is still restored that way.
+- **The search finds a whole battletag** such as `NAME#1234`, and a part of it such as `name#`.
+
 ## [1.12.0] - 2026-10-22
 
 - **Xal'atath, the 91st hero, is in the hero list.** She can be ticked in the hero picker and

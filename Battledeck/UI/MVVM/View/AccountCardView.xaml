@@ -687,10 +687,12 @@
                      they end up in the hero strip.
 
                      STAYSOPEN=FALSE only closes on a click OUTSIDE. A chosen
-                     entry has to close itself - each of the five commands resets its
+                     entry has to close itself - each of the commands resets its
                      menu toggle as its first instruction (RunStartOption, CopyUsername,
                      CopyPassword, OpenSettings, ToggleArchive). Whoever adds an entry
                      that doesn't go through one of these has to account for that.
+                     Delete is the exception: its first click only arms it and leaves the
+                     menu open, the second closes it.
                      The 10-point margin on the menu surface is the room for the shadow - the
                      offsets pull it back out again, so the menu sticks to the button. -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
@@ -840,7 +842,8 @@
                                 </Button>
 
                                 <!-- Archive, NOT delete - the reasoning stands in the
-                                     tooltip, because it's too long for a label.
+                                     tooltip, because it's too long for a label. Delete is the
+                                     entry below, and only the archive shows it.
                                      The box is drawn from paths and not a PNG, exactly
                                      like the four currency symbols. The arrow turns with
                                      the direction of the gesture: inward when archiving, outward
@@ -863,6 +866,26 @@
                                                   Fill="#1E2027" Visibility="{Binding ArchiveUpVisibility}" />
                                         </Grid>
                                         <TextBlock Text="{Binding ArchiveLabel}" Foreground="White"
+                                                   FontWeight="DemiBold" FontSize="13"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Style="{StaticResource BattlenetMenuItemTheme}"
+                                        Command="{Binding DeleteCommand}"
+                                        PreviewMouseLeftButtonDown="IgnoreDoubleClick"
+                                        PreviewKeyDown="IgnoreKeyRepeat"
+                                        Visibility="{Binding DeleteVisibility}"
+                                        ToolTip="{loc:Str row.deleteHint}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Grid Width="17" Height="16" Margin="2,0,12,0"
+                                              VerticalAlignment="Center">
+                                            <Path Data="M6,0 L11,0 L11,1.6 L16,1.6 L16,3.8 L1,3.8 L1,1.6 L6,1.6 Z"
+                                                  Fill="#C9CBD2" />
+                                            <Path Data="M2.4,5.2 L14.6,5.2 L13.6,16 L3.4,16 Z"
+                                                  Fill="#8F93A0" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding DeleteLabel}" Foreground="White"
                                                    FontWeight="DemiBold" FontSize="13"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>

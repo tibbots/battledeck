@@ -19,6 +19,20 @@ namespace Battledeck.UI.MVVM.View
     /// </summary>
     public sealed record RegionChoice(string Label, string ShortName, BattlenetRegion Region, ICommand Command);
 
+    /// <summary>One account an unknown battletag can be linked to, with the pick in it.</summary>
+    public sealed record AccountChoice(
+        string Label,
+        string Detail,
+        ICommand Command
+    );
+
+    /// <summary>
+    ///     The answer to "whose battletag is this": an account of the list, or a new one -
+    ///     <c>null</c> until the form for it is filled in. A type of its own because no answer
+    ///     at all - cancelled - is a third case.
+    /// </summary>
+    public sealed record AccountAnswer(BattlenetAccount? Account, bool IsNew = false);
+
     /// <summary>
     ///     The window that walks a human through refreshing from a client that is already
     ///     running - and that exists because of one measured fact: <b>the client has to hold the
@@ -59,7 +73,13 @@ namespace Battledeck.UI.MVVM.View
     ///         the front at the worst possible moment. Now it is asked here, and the step after
     ///         it waits for the client to come back - because answering means alt-tabbing away
     ///         from the game. That window is gone; what survived of it is
-    ///         <see cref="RegionChoice" /> above.
+    ///         <see cref="RegionChoice" /> above. The account question - which account an unknown
+    ///         battletag belongs to - is asked in the same way and for the same reason.
+    ///     </para>
+    ///     <para>
+    ///         <b>The run works on a copy of the account</b> and saves it once the values are
+    ///         read. The account objects are shared with the list, so a run cancelled before
+    ///         that point leaves neither the list nor <c>data.yaml</c> changed.
     ///     </para>
     ///     <para>
     ///         <b>Nothing closes itself.</b> The guide sits behind a full-screen client for the
@@ -98,6 +118,31 @@ namespace Battledeck.UI.MVVM.View
         private IReadOnlyList<RegionChoice> _regionChoices = [];
         private TaskCompletionSource<BattlenetRegion?>? _regionAnswer;
 
+        private string _accountQuestion = "";
+        private Visibility _accountVisibility = Visibility.Collapsed;
+        private IReadOnlyList<BattlenetAccount> _accountCandidates = [];
+        private IReadOnlyList<AccountChoice> _accountChoices = [];
+        private string _accountSearch = "";
+        private TaskCompletionSource<AccountAnswer?>? _accountAnswer;
+        private RelayCommand? _createNewCommand;
+
+        private string _renameNotice = "";
+        private Visibility _renameVisibility = Visibility.Collapsed;
+        private TaskCompletionSource<bool?>? _renameAnswer;
+        private RelayCommand? _renameConfirmCommand;
+        private RelayCommand? _renameBackCommand;
+
+        private string _newBattletag = "";
+        private string _newAccountHint = "";
+        private string _newEmail = "";
+        private string _newPassword = "";
+        private string _newAccountProblem = "";
+        private Visibility _newAccountVisibility = Visibility.Collapsed;
+        private Visibility _newAccountBackVisibility = Visibility.Collapsed;
+        private TaskCompletionSource<BattlenetAccount?>? _newAccountAnswer;
+        private RelayCommand? _newAccountConfirmCommand;
+        private RelayCommand? _newAccountBackCommand;
+
         public RunGuideViewModel(bool openChests = false) : base(
         [
             new RunStep(Strings.Current["run.stepFront"], RunStepState.Pending, ""),
@@ -134,6 +179,113 @@ namespace Battledeck.UI.MVVM.View
             get => _regionChoices;
             private set => SetProperty(ref _regionChoices, value);
         }
+
+        public string AccountQuestion
+        {
+            get => _accountQuestion;
+            private set => SetProperty(ref _accountQuestion, value);
+        }
+
+        public Visibility AccountVisibility
+        {
+            get => _accountVisibility;
+            private set => SetProperty(ref _accountVisibility, value);
+        }
+
+        public IReadOnlyList<AccountChoice> AccountChoices
+        {
+            get => _accountChoices;
+            private set
+            {
+                if (SetProperty(ref _accountChoices, value)) OnPropertyChanged(nameof(NoAccountVisibility));
+            }
+        }
+
+        /// <summary>Narrows <see cref="AccountChoices" /> by the rule of the main list.</summary>
+        public string AccountSearch
+        {
+            get => _accountSearch;
+            set
+            {
+                if (SetProperty(ref _accountSearch, value ?? "")) ShowMatchingAccounts();
+            }
+        }
+
+        public Visibility NoAccountVisibility =>
+            _accountChoices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public ICommand CreateNewCommand => _createNewCommand ??=
+            new RelayCommand(() => _accountAnswer?.TrySetResult(new AccountAnswer(null, true)));
+
+        /// <summary>What linking does to an account that already carries a battletag.</summary>
+        public string RenameNotice
+        {
+            get => _renameNotice;
+            private set => SetProperty(ref _renameNotice, value);
+        }
+
+        public Visibility RenameVisibility
+        {
+            get => _renameVisibility;
+            private set => SetProperty(ref _renameVisibility, value);
+        }
+
+        public ICommand RenameConfirmCommand =>
+            _renameConfirmCommand ??= new RelayCommand(() => _renameAnswer?.TrySetResult(true));
+
+        public ICommand RenameBackCommand =>
+            _renameBackCommand ??= new RelayCommand(() => _renameAnswer?.TrySetResult(false));
+
+        public string NewAccountHint
+        {
+            get => _newAccountHint;
+            private set => SetProperty(ref _newAccountHint, value);
+        }
+
+        public string NewEmail
+        {
+            get => _newEmail;
+            set => SetProperty(ref _newEmail, value ?? "");
+        }
+
+        /// <summary>Emptied as soon as the form is answered - see <see cref="AskNewAccount" />.</summary>
+        public string NewPassword
+        {
+            get => _newPassword;
+            set => SetProperty(ref _newPassword, value ?? "");
+        }
+
+        public string NewAccountProblem
+        {
+            get => _newAccountProblem;
+            private set
+            {
+                if (SetProperty(ref _newAccountProblem, value))
+                    OnPropertyChanged(nameof(NewAccountProblemVisibility));
+            }
+        }
+
+        public Visibility NewAccountProblemVisibility =>
+            _newAccountProblem.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        public Visibility NewAccountVisibility
+        {
+            get => _newAccountVisibility;
+            private set => SetProperty(ref _newAccountVisibility, value);
+        }
+
+        /// <summary>Collapsed when the account list is empty: there is no list to go back to.</summary>
+        public Visibility NewAccountBackVisibility
+        {
+            get => _newAccountBackVisibility;
+            private set => SetProperty(ref _newAccountBackVisibility, value);
+        }
+
+        public ICommand NewAccountConfirmCommand =>
+            _newAccountConfirmCommand ??= new RelayCommand(CreateAccount);
+
+        public ICommand NewAccountBackCommand =>
+            _newAccountBackCommand ??= new RelayCommand(() => _newAccountAnswer?.TrySetResult(null));
 
         protected override async Task RunAsync()
         {
@@ -172,11 +324,12 @@ namespace Battledeck.UI.MVVM.View
                 return;
             }
 
-            var account = _gateway.FindByBattletag(seen);
+            // A copy from here on, saved after the reading - see the type doc.
+            var account = _gateway.FindByBattletag(seen)?.Copy();
             if (account == null)
             {
                 // FindByBattletag answers "zero" and "more than one" the same way - null.
-                // Only the first may create an account; creating one on top of an already
+                // Only the first may go on; another account on top of an already
                 // ambiguous battletag would add a third guess to two, not resolve either.
                 if (_gateway.IsAmbiguousBattletag(seen))
                 {
@@ -184,8 +337,61 @@ namespace Battledeck.UI.MVVM.View
                     return;
                 }
 
-                account = CreateAccount(seen!, name!, discriminator!, changes);
-                if (account == null) return;
+                var candidates = _gateway.LinkCandidates();
+                if (candidates.Count > 0)
+                {
+                    // Before the question and not after it: answering takes the client out of
+                    // the front, and a misread tag must not become an account's name.
+                    Detail(StepAccount, Strings.Format("run.tagCheck", seen));
+                    var second = await Task.Run(
+                        () => ProfileReader.ReadAsync(
+                            session,
+                            null,
+                            Cancel.Token
+                        ),
+                        Cancel.Token);
+                    Log.Information("Running client, second capture: {Note}", second.Note);
+
+                    if (!seen!.Equals(second.SeenBattletag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Fail(StepAccount, Strings.Format(
+                            "problem.runTagUnconfirmed",
+                            seen,
+                            second.SeenBattletag ?? ""
+                        ));
+                        return;
+                    }
+
+                    reading = second;
+                }
+
+                var answer = await AskAccount(seen!, candidates);
+                if (answer == null)
+                {
+                    Log.Information("{Battletag}: account question cancelled - nothing written", seen);
+                    Fail(StepAccount, Strings.Current["run.cancelled"]);
+                    return;
+                }
+
+                if (answer.IsNew)
+                {
+                    account = answer.Account!;
+                    changes.Add(Strings.Format("change.accountCreated", account.Battletag()));
+                    Log.Information(
+                        "New account created from the running client: {Battletag} / {Email}",
+                        account.Battletag(),
+                        account.Email
+                    );
+                }
+                else
+                {
+                    account = LinkAccount(
+                        answer.Account!,
+                        name!,
+                        discriminator!,
+                        changes
+                    );
+                }
             }
 
             Done(StepAccount, account.Battletag());
@@ -224,6 +430,10 @@ namespace Battledeck.UI.MVVM.View
                 reading with { Matches = true }, _openChests, progress, changes, problems),
                 Cancel.Token);
 
+            // The reading itself does not stop on Cancel. Up to here only the copy has changed,
+            // so leaving now keeps the promise that a cancelled run writes nothing.
+            Cancel.Token.ThrowIfCancellationRequested();
+
             data.ReadAt = DateTime.Now;
 
             // Saves the file and rebuilds the rows in one go, so the row picks the new values
@@ -245,6 +455,118 @@ namespace Battledeck.UI.MVVM.View
             await Task.Run(() => PlayScreen.ShowAramAsync(session), Cancel.Token);
 
             Done(StepDone, problems.Count == 0 ? "" : string.Join(" · ", problems));
+        }
+
+        /// <summary>
+        ///     Asks which account an unknown battletag belongs to, offering
+        ///     <paramref name="candidates" /> in their order plus a new one. An account that
+        ///     already carries a battletag is confirmed first, and a new one gets its form, both
+        ///     with a way back to the list. Without candidates the form comes at once.
+        ///     <c>null</c> means cancelled. Internal for the test that lays the question out.
+        /// </summary>
+        internal async Task<AccountAnswer?> AskAccount(string battletag,
+            IReadOnlyList<BattlenetAccount> candidates)
+        {
+            AccountQuestion = Strings.Format("account.pickQuestion", battletag);
+            _accountCandidates = candidates;
+            AccountSearch = "";
+            ShowMatchingAccounts();
+            Detail(StepAccount, Strings.Current["run.regionWaiting"]);
+
+            while (true)
+            {
+                var answer = new AccountAnswer(null, true);
+                if (candidates.Count > 0)
+                {
+                    _accountAnswer = new TaskCompletionSource<AccountAnswer?>();
+                    answer = await Answered(_accountAnswer, shown => AccountVisibility = shown);
+                    if (answer == null) return null;
+                }
+
+                if (answer.IsNew)
+                {
+                    var created = await AskNewAccount(battletag, candidates.Count > 0);
+                    if (created != null) return answer with { Account = created };
+                    if (Cancel.IsCancellationRequested) return null;
+                    continue;
+                }
+
+                if (answer.Account is not { HasBattletag: true } account) return answer;
+
+                RenameNotice = Strings.Format(
+                    "account.renameNotice",
+                    account.Battletag(),
+                    battletag
+                );
+                _renameAnswer = new TaskCompletionSource<bool?>();
+                var confirmed = await Answered(_renameAnswer, shown => RenameVisibility = shown);
+                if (confirmed == null) return null;
+                if (confirmed.Value) return answer;
+            }
+        }
+
+        private void ShowMatchingAccounts()
+        {
+            AccountChoices = _accountCandidates
+                .Where(account => BattlenetAccountGateway.Contains(account, _accountSearch))
+                .Select(account => new AccountChoice(
+                    account.DisplayName,
+                    DescribeCandidate(account),
+                    new RelayCommand(() => _accountAnswer?.TrySetResult(new AccountAnswer(account)))
+                ))
+                .ToList();
+        }
+
+        private static string DescribeCandidate(BattlenetAccount account)
+        {
+            var detail = account.HasBattletag ? account.Email : Strings.Current["account.noBattletag"];
+            return account.Inactive ? $"{detail} \u00B7 {Strings.Current["account.archived"]}" : detail;
+        }
+
+        /// <summary>
+        ///     Shows a question until it is answered. Cancelling the guide answers it with
+        ///     <c>null</c>, for the reason given at <see cref="AskRegion" />.
+        /// </summary>
+        private async Task<T?> Answered<T>(TaskCompletionSource<T?> answer, Action<Visibility> show)
+        {
+            show(Visibility.Visible);
+            await using var registration = Cancel.Token.Register(() => answer.TrySetResult(default));
+
+            try
+            {
+                return await answer.Task;
+            }
+            finally
+            {
+                show(Visibility.Collapsed);
+            }
+        }
+
+        /// <summary>
+        ///     The chosen account under the battletag the game shows - a copy, so nothing in the
+        ///     list changes before the values are saved.
+        /// </summary>
+        private static BattlenetAccount LinkAccount(
+            BattlenetAccount chosen,
+            string name,
+            string discriminator,
+            List<string> changes
+        )
+        {
+            var linked = chosen.LinkedTo(name, discriminator);
+            changes.Add(chosen.HasBattletag
+                ? Strings.Format(
+                    "change.battletagRenamed",
+                    chosen.Battletag(),
+                    linked.Battletag()
+                )
+                : Strings.Format("change.battletagFirst", linked.Battletag()));
+            Log.Information(
+                "Battletag {After} linked to {Before} by hand",
+                linked.Battletag(),
+                chosen.DisplayName
+            );
+            return linked;
         }
 
         /// <summary>
@@ -342,54 +664,55 @@ namespace Battledeck.UI.MVVM.View
         }
 
         /// <summary>
-        ///     The battletag belongs to no account in Battledeck yet: whoever wants an account
-        ///     without ever typing a password starts Heroes of the Storm themselves, signs in, and
-        ///     this creates it on the spot - nothing is asked, because there is nothing left this
-        ///     step could still need. Name, discriminator and battletag come from the profile
-        ///     overlay; the password stays empty on purpose, the whole point of this path is an
-        ///     account that never hands its password to this application; and the e-mail is a
-        ///     placeholder built from the same battletag, see <see cref="BattlenetAccount.PlaceholderEmail" />.
-        ///     <c>AccountCardViewModel</c> hides the start menu for such an account; reading still
-        ///     works from here.
-        ///     <para>
-        ///         <b>Until 25.08.2026 this asked for a real e-mail</b>, because identity in this
-        ///         application is the e-mail alone (<c>BattlenetAccount.Equals</c>) and a typed
-        ///         typo could otherwise collide silently with somebody else's address. The
-        ///         placeholder removes the question rather than the risk: it is derived from the
-        ///         very battletag that <c>_gateway.FindByBattletag</c> just confirmed unique, so it
-        ///         can collide with nothing that address check would have caught either. The
-        ///         lookup below stays regardless, cheaply, for the one case neither of those two
-        ///         facts covers - a real account somebody once typed under this exact placeholder
-        ///         address by hand.
-        ///     </para>
+        ///     Asks for e-mail and password of a new account, both optional. Without an e-mail
+        ///     the account gets <see cref="BattlenetAccount.PlaceholderEmail" />; without either
+        ///     <c>AccountCardViewModel</c> hides the start menu, and reading still works from
+        ///     here. <c>null</c> means back or cancelled.
         /// </summary>
-        private BattlenetAccount? CreateAccount(string battletag, string name,
-            string discriminator, List<string> changes)
+        private async Task<BattlenetAccount?> AskNewAccount(string battletag, bool canGoBack)
         {
-            var email = BattlenetAccount.PlaceholderEmail(name, discriminator);
-            if (_gateway.BattlenetAccounts.Any(existing =>
-                    string.Equals(existing.Email, email, StringComparison.OrdinalIgnoreCase)))
+            _newBattletag = battletag;
+            NewAccountHint = Strings.Format("account.newHint", battletag);
+            NewAccountBackVisibility = canGoBack ? Visibility.Visible : Visibility.Collapsed;
+            NewAccountProblem = "";
+            NewEmail = "";
+            _newAccountAnswer = new TaskCompletionSource<BattlenetAccount?>();
+
+            try
             {
-                Log.Warning("{Battletag}: placeholder e-mail {Email} already belongs to another " +
-                            "account - nothing created", battletag, email);
-                Fail(StepAccount, Strings.Format("problem.runEmailTaken", email));
-                return null;
+                return await Answered(_newAccountAnswer, shown => NewAccountVisibility = shown);
+            }
+            finally
+            {
+                // Both hold the password, and this window stays open long after the question.
+                NewPassword = "";
+                _newAccountAnswer = null;
+            }
+        }
+
+        /// <summary>
+        ///     Answers the form with a new account, or leaves it open with a message: the e-mail
+        ///     is the identity, so saving a taken one would replace the account that has it.
+        /// </summary>
+        private void CreateAccount()
+        {
+            var account = BattlenetAccount.FromClient(
+                _newBattletag,
+                NewEmail,
+                NewPassword
+            );
+            if (_gateway.FindByEmail(account.Email) != null)
+            {
+                Log.Warning(
+                    "{Battletag}: e-mail {Email} already belongs to another account - nothing created",
+                    account.Battletag(),
+                    account.Email
+                );
+                NewAccountProblem = Strings.Format("problem.runEmailTaken", account.Email);
+                return;
             }
 
-            var account = new BattlenetAccount
-            {
-                Name = name,
-                Discriminator = discriminator,
-                Email = email,
-                Password = "",
-                Notes = "",
-                LatestInteractionAt = DateTime.Now
-            };
-
-            changes.Add(Strings.Format("change.accountCreated", account.Battletag()));
-            Log.Information("New account created from the running client: {Battletag} / {Email}",
-                account.Battletag(), account.Email);
-            return account;
+            _newAccountAnswer?.TrySetResult(account);
         }
     }
 }

@@ -46,7 +46,8 @@ The pixel budgets — window, filter bar, account row, dialogs — are in [ui-la
   it swallows. **When debugging, look at `~/.smurftown/logs/smurftown.log` first.** The order in the
   handler is deliberate: if the toast itself goes wrong, the reason is already in the file.
 - **For `PasswordBox` and `RichTextBox`** (not bindable) there are code-behind handlers in
-  `AddOrEditAccount.xaml.cs` that write into the ViewModel via `(dynamic)DataContext`.
+  `AddOrEditAccount.xaml.cs` that write into the ViewModel via `(dynamic)DataContext`, and one in
+  `RunGuide.xaml.cs` for the password of a new account.
 
 ## Themes
 
@@ -175,7 +176,8 @@ Three validation rules, all in the same `RefreshDialog`:
   do nothing.
 - **The save button switches while typing**, not only on focus loss. Beside it stands, in plain
   words, which mandatory field is still missing — especially needed for the game tick, which does
-  not look like a mandatory field.
+  not look like a mandatory field — or that the e-mail already belongs to another account. An
+  archived account blocks an edit as well; only "+" may use its e-mail, and that restores it.
 
 **The save button had two causes, not one.** The visible one: the `TextBox` bindings sat on the WPF
 default `LostFocus`, now on `UpdateSourceTrigger=PropertyChanged`. The invisible one: `Password`

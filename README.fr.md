@@ -29,8 +29,8 @@ la partie en cours.** Tout ce qui suit explique comment.
   démarrage automatique — connectez le compte vous-même dans Heroes of the Storm, puis relisez-le
   avec le bouton décrit plus bas. Seul le menu de démarrage de la ligne disparaît : sans mot de
   passe, il n'a plus rien à proposer à saisir dans l'écran de connexion du jeu.
-* Archivez les comptes que vous n'utilisez plus au lieu de les supprimer — **il n'y a pas de
-  bouton de suppression**, et c'est voulu : un clic malheureux dans une liste de lignes qui se
+* Archivez les comptes que vous n'utilisez plus. **Seul un compte archivé peut être supprimé**, et
+  il faut un second clic pour confirmer : un clic malheureux dans une liste de lignes qui se
   ressemblent toutes ne doit pas être la dernière étape
 * **Recréer un compte sous une adresse e-mail déjà archivée le restaure au lieu de le
   dupliquer.** Son battletag, son rang, ses héros et chaque région jamais cochée sont conservés ;
@@ -51,7 +51,8 @@ la partie en cours.** Tout ce qui suit explique comment.
 
 Un compte archivé ne disparaît pas, il se met simplement de côté. Le bouton de la barre d'outils
 affiche cette moitié de la liste à la place, et le même bouton sur la ligne permet de restaurer un
-compte.
+compte. *Supprimer*, juste en dessous, retire le compte définitivement, avec toutes ses régions ;
+les sauvegardes existantes dans le dossier de données le contiennent toujours, mot de passe compris.
 
 ![L'archive](docs/images/fr/archive.png)
 * Indiquez à quels jeux joue un compte : Heroes of the Storm, Overwatch, World of Warcraft, Diablo
@@ -109,8 +110,9 @@ affiché, pas saisi : il est lu depuis le jeu, dès la première lecture du com
   est lancé, un bouton apparaît en haut de la fenêtre de Battledeck. Cliquez dessus et
   l'application lit ce compte de la même façon, sans toucher à la connexion du jeu lui-même :
   elle ne déconnecte personne et ne ferme rien. Connectez-vous avec un battletag que Battledeck
-  n'a encore jamais vu, et le bouton crée le compte sur-le-champ au lieu de le refuser — aucun
-  mot de passe enregistré, aucun e-mail saisi, aucune question posée.
+  n'a encore jamais vu, et il demande duquel de vos comptes il s'agit — un compte saisi à la main
+  ou renommé — ou en crée un nouveau. Pour un nouveau compte, il propose d'enregistrer
+  l'e-mail et le mot de passe ; les deux peuvent rester vides.
 * **Ouvrez les coffres.** Ouvre d'abord tous les coffres non ouverts, si bien que les chiffres qui
   suivent sont ceux d'après l'ouverture, pas d'avant.
 * **Rotation libre des héros.** La rotation se répète sur un calendrier annuel, et ce calendrier
@@ -293,10 +295,11 @@ le gestionnaire de mots de passe qu'il est.
 
 ### Ai-je besoin de donner mon mot de passe à Battledeck ?
 Non. Laissez le champ du mot de passe vide en ajoutant un compte à la main, ou sautez le dialogue
-entièrement — lancez Heroes of the Storm vous-même, connectez-vous et utilisez « Actualiser »
-depuis le bouton en haut de la fenêtre : Battledeck crée le compte à partir de ce qu'il lit et ne
-voit jamais le mot de passe. La seule chose qui manque sans lui est le démarrage automatique ;
-lire le rang, les héros et les monnaies du jeu continue de fonctionner à l'identique.
+entièrement — lancez Heroes of the Storm vous-même, connectez-vous, utilisez « Actualiser »
+depuis le bouton en haut de la fenêtre et laissez le mot de passe vide là aussi : Battledeck crée
+le compte à partir de ce qu'il lit et ne voit jamais le mot de passe. La seule chose qui manque
+sans lui est le démarrage automatique ; lire le rang, les héros et les monnaies du jeu continue
+de fonctionner à l'identique.
 
 ### Pourquoi un compte est-il listé plusieurs fois ?
 Ce sont ses régions. Un compte obtient une ligne par région dans laquelle il joue, car le rang,
