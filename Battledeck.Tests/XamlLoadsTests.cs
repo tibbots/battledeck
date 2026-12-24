@@ -57,7 +57,9 @@ namespace Battledeck.Tests
             Exception? AccountSearch,
             Exception? NewAccount,
             Exception? DeleteKeyRepeat,
-            Exception? EmailChange
+            Exception? EmailChange,
+            Exception? AccountInUse,
+            Exception? GuideClosing
         );
 
         private static UiRun RunOnUiThread()
@@ -70,6 +72,8 @@ namespace Battledeck.Tests
             Exception? newAccount = null;
             Exception? deleteKeyRepeat = null;
             Exception? emailChange = null;
+            Exception? accountInUse = null;
+            Exception? guideClosing = null;
 
             Sta.Run(() =>
             {
@@ -108,6 +112,8 @@ namespace Battledeck.Tests
                 newAccount = Record.Exception(CheckNewAccount);
                 deleteKeyRepeat = Record.Exception(CheckDeleteKeyRepeat);
                 emailChange = Record.Exception(CheckEmailChange);
+                accountInUse = Record.Exception(CheckAccountInUse);
+                guideClosing = Record.Exception(CheckGuideClosing);
             });
 
             return new UiRun(
@@ -118,7 +124,9 @@ namespace Battledeck.Tests
                 accountSearch,
                 newAccount,
                 deleteKeyRepeat,
-                emailChange
+                emailChange,
+                accountInUse,
+                guideClosing
             );
         }
 
@@ -185,6 +193,86 @@ namespace Battledeck.Tests
         public void The_account_dialog_replaces_on_a_new_email_and_refuses_a_taken_one()
         {
             Assert.Null(Ui.Value.EmailChange);
+        }
+
+        [Fact]
+        public void An_account_in_a_run_cannot_be_edited_and_keeps_what_was_read()
+        {
+            Assert.Null(Ui.Value.AccountInUse);
+        }
+
+        [Fact]
+        public void Closing_a_guide_during_the_run_cancels_it_and_closes_only_afterwards()
+        {
+            Assert.Null(Ui.Value.GuideClosing);
+        }
+
+        /// <summary>
+        ///     The windows are never shown: <c>Window.Close</c> asks <c>Closing</c> anyway, and
+        ///     without <c>Loaded</c> no real run starts.
+        /// </summary>
+        private static void CheckGuideClosing()
+        {
+            foreach (var create in new Func<Window>[] { () => new RunGuide(), () => new ReuseGuide() })
+            {
+                var (guide, window, closed) = Open(create);
+                window.Close();
+                Assert.True(guide.Cancelled);
+                Assert.False(closed());
+                Assert.Equal(Strings.Current["run.cancel"], guide.CloseLabel);
+
+                // Still refused while the run has not noticed the cancel yet.
+                window.Close();
+                Assert.False(closed());
+
+                guide.Run.SetCanceled();
+                Pump();
+                Assert.Equal(Strings.Current["run.close"], guide.CloseLabel);
+                Assert.Null(guide.DialogResult);
+                Assert.False(closed());
+                window.Close();
+                Assert.True(closed());
+
+                // Success closes by itself, through the same Closing.
+                (guide, window, closed) = Open(create);
+                guide.Run.SetResult();
+                Pump();
+                Assert.True(guide.DialogResult);
+                Assert.True(closed());
+                Assert.False(guide.Cancelled);
+            }
+
+            static (GuideDouble Guide, Window Window, Func<bool> Closed) Open(Func<Window> create)
+            {
+                var guide = new GuideDouble();
+                var window = create();
+                window.DataContext = guide;
+                var closed = false;
+                window.Closed += (_, _) => closed = true;
+                // What MvvmDialogs does for a window it has shown.
+                guide.PropertyChanged += (_, change) =>
+                {
+                    if (change.PropertyName == nameof(guide.DialogResult)) window.Close();
+                };
+                guide.Start();
+                return (guide, window, () => closed);
+            }
+        }
+
+        /// <summary>A guide whose run ends when the test says so, without a game.</summary>
+        private sealed class GuideDouble() : RunGuideBase([new RunStep("", RunStepState.Pending, "")])
+        {
+            public TaskCompletionSource Run { get; } = new();
+            public bool Cancelled => Cancel.IsCancellationRequested;
+            public override string Explain => "";
+            public override string Title => "";
+            protected override string LogContext => "Test";
+            protected override bool AutoCloseOnSuccess => true;
+
+            protected override Task RunAsync()
+            {
+                return Run.Task;
+            }
         }
 
         private static void CheckDeleteKeyRepeat()
@@ -279,6 +367,106 @@ namespace Battledeck.Tests
                 dialog.Email = email;
                 Assert.True(dialog.SaveButtonEnabled);
                 Assert.Equal("", dialog.SaveHint);
+            }
+        }
+
+        private static void CheckAccountInUse()
+        {
+            var gateway = BattlenetAccountGateway.Instance;
+            var before = gateway.BattlenetAccounts.ToList();
+            var running = Candidate("running@example.com");
+            running.SetRegions(Games.Hots, [BattlenetRegion.Europe, BattlenetRegion.Americas]);
+            var old = running.HotsFor(BattlenetRegion.Europe);
+            old.Tier = HotsRankTier.Silver;
+            old.Division = 3;
+            old.PenaltyGames = 2;
+            old.Heroes = ["muradin", "lucio"];
+            var other = Candidate("other@example.com");
+            var archived = Candidate("archived@example.com", true);
+            foreach (var account in new[] { running, other, archived }) gateway.AddOrUpdate(account);
+
+            try
+            {
+                var dialog = new AddOrEditAccountViewModel(running);
+                var otherDialog = new AddOrEditAccountViewModel(other);
+                Assert.True(RunningGame.Instance.TryBegin(running));
+                Assert.False(RunningGame.Instance.TryBegin(other));
+
+                // A copy: the e-mail decides, not the object.
+                Assert.True(Blocked(running.Copy(), BattlenetRegion.Europe));
+                Assert.True(Blocked(running.Copy(), BattlenetRegion.Americas));
+                Assert.False(Blocked(other, BattlenetRegion.Europe));
+                Assert.True(otherDialog.SaveButtonEnabled);
+
+                dialog.Password = "typed-pass";
+                dialog.Notes = "typed note";
+                dialog.Email = "changed@example.com";
+                dialog.HotsPenaltyGames = 5;
+                dialog.OkCommand.Execute(null);
+                Assert.Null(dialog.DialogResult);
+                Assert.False(dialog.SaveButtonEnabled);
+                Assert.Equal(Strings.Current["dialog.accountInUse"], dialog.SaveHint);
+
+                // What a run does: it writes into the account of the list and saves it.
+                running.Name = "SMURF";
+                running.Discriminator = "1234";
+                old.Tier = HotsRankTier.Gold;
+                old.Division = 1;
+                old.PenaltyGames = 1;
+                old.Heroes = ["muradin", "lucio", "ana"];
+                old.Gold = 123;
+                running.HotsFor(BattlenetRegion.Americas).Gold = 456;
+                gateway.UpdateInteraction(running);
+                RunningGame.Instance.End();
+
+                Assert.False(Blocked(running, BattlenetRegion.Europe));
+                Assert.True(dialog.SaveButtonEnabled);
+                Assert.Equal("", dialog.SaveHint);
+                dialog.OkCommand.Execute(null);
+                Assert.True(dialog.DialogResult);
+                dialog.Execute(true);
+
+                Assert.Null(gateway.FindByEmail("running@example.com"));
+                var saved = gateway.FindByEmail("changed@example.com")!;
+                Assert.Equal("typed-pass", saved.Password);
+                Assert.Equal("typed note", saved.Notes);
+                Assert.Equal("SMURF#1234", saved.Battletag());
+                var read = saved.HotsIn(BattlenetRegion.Europe)!;
+                Assert.Equal(HotsRankTier.Gold, read.Tier);
+                Assert.Equal(1, read.Division);
+                Assert.Equal(["muradin", "lucio", "ana"], read.Heroes);
+                Assert.Equal(123, read.Gold);
+                Assert.Equal(456, saved.HotsIn(BattlenetRegion.Americas)!.Gold);
+                // Typed by hand, so it wins over the value that was read.
+                Assert.Equal(5, read.PenaltyGames);
+
+                // "+" on the e-mail of an archived account would write into that account.
+                var added = new AddOrEditAccountViewModel(null)
+                {
+                    HotsEurope = true,
+                    Email = "archived@example.com"
+                };
+                Assert.True(RunningGame.Instance.TryBegin(archived));
+                added.OkCommand.Execute(null);
+                Assert.Null(added.DialogResult);
+                Assert.Equal(Strings.Current["dialog.accountInUse"], added.SaveHint);
+                RunningGame.Instance.End();
+                added.OkCommand.Execute(null);
+                Assert.True(added.DialogResult);
+            }
+            finally
+            {
+                RunningGame.Instance.End();
+                foreach (var account in gateway.BattlenetAccounts.Except(before).ToList())
+                {
+                    gateway.SetArchived(account, true);
+                    gateway.Remove(account);
+                }
+            }
+
+            static bool Blocked(BattlenetAccount account, BattlenetRegion region)
+            {
+                return new AccountCardViewModel(new AccountRegion(account, region)).EditBlocked;
             }
         }
 

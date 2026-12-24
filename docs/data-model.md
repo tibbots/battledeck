@@ -441,7 +441,7 @@ inactive: true   # absent in old files, default false
   It is refused while a game run is in progress, because a run saves its account at the end and
   would bring it back. Backups keep the account, see [security.md](security.md#deliberate-trade-offs).
 - **`inactive` is set solely via the fourth entry of the row menu** (`ArchiveCommand`), not in the dialog.
-  There it runs along as a silent pass-through — without it an archived account would be active
+  There `Execute` takes it from the stored account — without it an archived account would be active
   again after the next save in the dialog, because `Execute` builds a **new** account.
 - **The feedback is the row disappearing**, hence no toast. To undo, switch to the archive at the
   top and press the same entry; the arrow in the icon then points out instead of in.

@@ -27,6 +27,8 @@ namespace Battledeck.UI.MVVM.View
                 if (DataContext is RunGuideViewModel guide) guide.Start();
             };
 
+            Closing += (_, e) => (DataContext as RunGuideBase)?.OnWindowClosing(e);
+
             // Runs before the filtered list is laid out, so the height kept is the full list's:
             // the window must not jump while somebody types.
             AccountSearchBox.TextChanged += (_, _) =>

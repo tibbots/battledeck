@@ -33,7 +33,8 @@ nothing else on the line.
 - **The battletag is read again while a boost is active.** The boost icon next to the number made
   Battledeck miss the number, and the profile was turned down as "not a battletag".
 - **Cancelling a refresh from a running game writes nothing**, even while the values are being
-  read. It used to save what it had read.
+  read. It used to save what it had read. The same now holds for switching the account of a running
+  game, and closing either window with Alt+F4 cancels as well instead of letting the run go on unseen.
 - **One to nine unopened loot chests are now counted.** The badge in the game was too short to be
   read with a single digit, so the row had no number for them. If the digit is not read beyond
   doubt, the row still shows none rather than a guess.
@@ -44,6 +45,10 @@ nothing else on the line.
   belongs to another account, archived ones included, cannot be saved, and the dialog says why.
 - **Adding an account under the e-mail of an active one no longer overwrites that account.** The
   dialog says that the e-mail is taken. An archived account is still restored that way.
+- **Edits to an account are no longer lost while that account is being read from the game.** Until
+  the run has finished, the account cannot be edited or saved, and Battledeck says why. All other
+  accounts stay editable. A dialog that was already open keeps what was typed, and saving it
+  afterwards keeps the values that were just read.
 - **The search finds a whole battletag** such as `NAME#1234`, and a part of it such as `name#`.
 - **A password or note that is exactly `null` or `~`, or that begins or ends with a tab, is now
   saved as typed.** Before, `null` and `~` were lost and a tab at the end was cut off. A tab at the

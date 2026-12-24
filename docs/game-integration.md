@@ -41,6 +41,13 @@ client take turns bringing the window to the front, and every click then lands o
 the other one just opened. `RunningGame.TryBegin` is the one flag both take; a second run is
 refused with a message instead of queued.
 
+**The account of a run cannot be edited meanwhile**, in none of its region rows. The run holds the
+account object for minutes and saves it, while the dialog saves a newly built one: whichever came
+second would undo the other. A row hands its account to `TryBegin`, and `RunningGame.IsUsing`
+answers by e-mail. The row refuses to open the dialog, and an open dialog refuses to save. All other
+accounts stay editable. The row's other actions write into the same object and need no block, except
+deleting.
+
 **The first exit reads nothing at all** and is the default behind the game icon. Somebody
 clicking in order to play does not want the app switching screens, paging and clicking for over
 a minute afterwards. Without reading, **nothing is written** either and `readAt` stays put — a
@@ -510,6 +517,7 @@ Reading 1 ──► battletag matches? ──yes──► write as usual (the no
                    no
                     │
                     ├─ not battletag-shaped (NAME#DIGITS)  ──► nothing, warn
+                    ├─ the stored tag plus extra digits    ──► nothing, warn (misread icon)
                     ├─ belongs to another account          ──► nothing, warn
                     │
                     ▼

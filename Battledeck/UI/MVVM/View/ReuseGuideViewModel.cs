@@ -133,6 +133,14 @@ namespace Battledeck.UI.MVVM.View
                 () => GameSession.StartAndLogin(_account, gamePath, _region, progress, Cancel.Token),
                 Cancel.Token);
 
+            // A cancel during the last moments of the sign-in is not noticed in there. The
+            // finally below is not reached yet, and this plan promised to close the game.
+            if (Cancel.IsCancellationRequested)
+            {
+                if (_plan.CloseAfterwards) session.Dispose();
+                Cancel.Token.ThrowIfCancellationRequested();
+            }
+
             _gateway.UpdateInteraction(_account);
             Done(StepSwitch, Strings.Format("toast.signedIn", _account.Battletag()));
 
@@ -147,7 +155,11 @@ namespace Battledeck.UI.MVVM.View
             // HotsFor and not HotsIn: this is a write, so the record has to come into being if
             // it does not exist yet. It stays justified even if every single read step fails -
             // ReadAt below stamps the attempt.
-            var data = _account.HotsFor(_region);
+            //
+            // On a copy: the list shares the account object, so values of a cancelled reading
+            // would show in the row and reach data.yaml with the next unrelated save.
+            var account = _account.Copy();
+            var data = account.HotsFor(_region);
             var changes = new List<string>();
             var problems = new List<string>();
 
@@ -155,14 +167,17 @@ namespace Battledeck.UI.MVVM.View
             {
                 // null for the profile: nobody read it yet on this path, unlike the chip's
                 // guide, where the profile read is what found the account in the first place.
-                await Task.Run(() => HotsReadout.ReadAll(session, _account, data, null,
+                await Task.Run(() => HotsReadout.ReadAll(session, account, data, null,
                     _plan.OpenChests, progress, changes, problems), Cancel.Token);
 
+                // The reading itself does not stop on Cancel.
+                Cancel.Token.ThrowIfCancellationRequested();
+
                 data.ReadAt = DateTime.Now;
-                _gateway.AddOrUpdate(_account);
+                _gateway.AddOrUpdate(account);
 
                 var detail = changes.Count == 0
-                    ? Strings.Format("toast.nothingChanged", _account.Battletag())
+                    ? Strings.Format("toast.nothingChanged", account.Battletag())
                     : string.Join(", ", changes);
 
                 // No done marker on this plan (RefreshOnly, Chests) - problems join the same

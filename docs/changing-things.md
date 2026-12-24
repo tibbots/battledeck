@@ -41,11 +41,13 @@ the build is no substitute there.
   **Fields nobody edits by hand must go through the dialog too** — what gets saved is a newly built
   account, and what does not arrive there is deleted after every manual change. That applies to the
   whole `HotsByRegion` collection: it runs along as a silent pass-through, and the values written by
-  the read sit inside it. Directly on the account, `Name` and `Discriminator` are in that role.
+  the read sit inside it. Directly on the account, `Name`, `Discriminator` and `Inactive` are in
+  that role; `Execute` takes them from the stored account, which a run may have changed meanwhile.
   **A new collection also goes into `BattlenetAccount.Copy()`** — plain values are copied by
   themselves, but a shared collection would let a cancelled run change the account in the list.
 - **New field on `HotsRegionData`**: add the property (without `required`, with a sensible default) →
-  extend `Copy()`, or it is lost on editing → if needed `StashRegion`/`LoadRegion` in the dialog →
+  extend `Copy()`, or it is lost on editing → if editable `StashRegion`/`LoadRegion`/`MergeEdits` in the
+  dialog →
   `AccountCardViewModel.Row` setter. **`Copy()` is the one people forget**, and the failure is
   silent: the value is in the file but disappears on the first save through the dialog.
 - **New field in the account dialog**: no height arithmetic needed — every tab scrolls as a whole.

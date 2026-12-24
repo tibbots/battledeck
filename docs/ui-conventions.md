@@ -177,7 +177,11 @@ Three validation rules, all in the same `RefreshDialog`:
 - **The save button switches while typing**, not only on focus loss. Beside it stands, in plain
   words, which mandatory field is still missing — especially needed for the game tick, which does
   not look like a mandatory field — or that the e-mail already belongs to another account. An
-  archived account blocks an edit as well; only "+" may use its e-mail, and that restores it.
+  archived account blocks an edit as well; only "+" may use its e-mail, and that restores it. A game
+  run using the account blocks the save too, and its end frees the button by itself.
+- **Saving writes only what was changed here.** Everything else comes from the account as it is in
+  the list at that moment, because a run may have read it while the dialog was open
+  (`MergeEdits`).
 
 **The save button had two causes, not one.** The visible one: the `TextBox` bindings sat on the WPF
 default `LostFocus`, now on `UpdateSourceTrigger=PropertyChanged`. The invisible one: `Password`
@@ -304,7 +308,7 @@ therefore invisible: nothing on screen suggested trying it.
 
 | Zone | What happens |
 |---|---|
-| the row | `OpenSettingsCommand` — the edit dialog, on **this row's region** |
+| the row | `OpenSettingsCommand` — the edit dialog, on **this row's region**; a toast instead while a run is using the account |
 | the rank medal | a popup with the same 28 medals the HotS tab shows |
 | the hero strip | the edit dialog on the HotS tab, where the picker sits |
 | the two round buttons | their menus, as before |

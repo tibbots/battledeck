@@ -1242,7 +1242,7 @@ namespace Battledeck.UI.MVVM.ViewModel
             // every click then lands on whatever screen the other one just opened. Until the
             // chip existed this took two rows clicked within a minute; now it takes one row
             // and one chip, and the chip is visible exactly while a run is going on.
-            if (!RunningGame.Instance.TryBegin())
+            if (!RunningGame.Instance.TryBegin(account))
             {
                 Dialogs.Toast.ShowWarning(Strings.Current["problem.runBusy"]);
                 return;
@@ -1261,10 +1261,7 @@ namespace Battledeck.UI.MVVM.ViewModel
                             new ReuseGuideViewModel(account, _row!.Region, plan));
                     }
 
-                    // The guide mutated the account and its region data directly through the
-                    // same shared objects this row already holds - this only rebuilds what the
-                    // row SHOWS, the same call every other write path in this class ends on.
-                    Row = _row;
+                    // No Row = _row: the guide saves a copy, and saving rebuilds the rows.
                     return;
                 }
 
@@ -1392,6 +1389,12 @@ namespace Battledeck.UI.MVVM.ViewModel
         {
             return true;
         }
+
+        /// <summary>
+        ///     Not in <see cref="CanOpenSettings" />: a disabled entry could not say why.
+        ///     Internal for the test.
+        /// </summary>
+        internal bool EditBlocked => RunningGame.Instance.IsUsing(Account);
 
         private void OpenSettings()
         {
@@ -1580,6 +1583,12 @@ namespace Battledeck.UI.MVVM.ViewModel
         /// </summary>
         private void ShowDialog(bool hotsTab = false)
         {
+            if (EditBlocked)
+            {
+                Dialogs.Toast.ShowWarning(Strings.Current["problem.accountInUse"]);
+                return;
+            }
+
             var dialogViewModel = new AddOrEditAccountViewModel(Account!, _row?.Region, hotsTab);
 
             bool? success;

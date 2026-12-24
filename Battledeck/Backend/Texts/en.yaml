@@ -241,6 +241,7 @@ dialog.placementsPending: placements pending
 dialog.placementsHint: "Placement matches (usually 3) are still open.\nThe rank stays stored, it is just shown as not yet valid."
 dialog.needEmail: e-mail is required
 dialog.emailTaken: this e-mail already belongs to another account
+dialog.accountInUse: a game run is using this account - save once it has finished
 dialog.needGame: pick at least one game and a region for it
 
 # =========================================================== Hero picker ===========
@@ -430,6 +431,7 @@ problem.tagNotATag: "The profile shows '{0}', expected '{1}' - that is not a bat
 problem.tagForeign: "The profile shows '{0}' - that belongs to another account ({1}). Nothing is adopted for '{2}'."
 problem.tagAmbiguous: "The profile showed '{0}', the second capture '{1}' - ambiguous, nothing is adopted for '{2}'."
 problem.runBusy: A game run is already in progress - wait for it to finish.
+problem.accountInUse: A game run is using this account - you can edit it once the run has finished.
 problem.runNotATag: "The profile shows '{0}' - that is not a battletag. Nothing is written."
 problem.runEmailTaken: "The e-mail '{0}' already belongs to another account in Battledeck - check for a typo. Nothing is written."
 problem.runAmbiguousTag: "The battletag '{0}' is carried by more than one account in Battledeck - ambiguous. Nothing is written."

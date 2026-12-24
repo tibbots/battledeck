@@ -233,7 +233,8 @@ namespace Battledeck.UI.MVVM
             var label = account.DisplayName;
             var seen = first.SeenBattletag;
 
-            if (!BattlenetAccount.TrySplitBattletag(seen, out var name, out var discriminator))
+            if (!BattlenetAccount.TrySplitBattletag(seen, out var name, out var discriminator) ||
+                HasExtraDigits(account, seen!))
             {
                 problems.Add(firstRead
                     ? Strings.Format("problem.tagNotATagFirst", seen, label)
@@ -281,6 +282,17 @@ namespace Battledeck.UI.MVVM
             }
 
             return second with { Matches = true };
+        }
+
+        /// <summary>
+        ///     The stored battletag with digits appended is no rename but the boost icon behind
+        ///     the number read as a digit - and a second capture would show the same icon.
+        /// </summary>
+        internal static bool HasExtraDigits(BattlenetAccount account, string seen)
+        {
+            return account.HasBattletag &&
+                   seen.Length > account.Battletag().Length &&
+                   seen.StartsWith(account.Battletag(), StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

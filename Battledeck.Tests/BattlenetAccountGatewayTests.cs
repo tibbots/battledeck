@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Battledeck.Backend.Entity;
 using Battledeck.Backend.Gateway;
+using Battledeck.UI.MVVM;
 using Xunit;
 
 namespace Battledeck.Tests
@@ -567,6 +568,23 @@ namespace Battledeck.Tests
             var account = Mail("smurf@example.com").LinkedTo("NAME", "1234");
 
             Assert.Equal(found, BattlenetAccountGateway.Contains(account, search));
+        }
+
+        [Theory]
+        [InlineData("SMURF#12340", true)]
+        [InlineData("smurf#123499", true)]
+        [InlineData("SMURF#1234", false)]
+        [InlineData("SMURF#5678", false)]
+        [InlineData("OTHER#12340", false)]
+        public void Only_the_stored_battletag_with_more_digits_counts_as_misread(string seen, bool misread)
+        {
+            var account = BattlenetAccount.FromClient(
+                "SMURF#1234",
+                "",
+                ""
+            );
+
+            Assert.Equal(misread, HotsReadout.HasExtraDigits(account, seen));
         }
 
         [Fact]

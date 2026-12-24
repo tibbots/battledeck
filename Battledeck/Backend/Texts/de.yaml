@@ -176,6 +176,7 @@ dialog.placementsPending: Platzierung offen
 dialog.placementsHint: "Es stehen noch Platzierungsspiele aus (meist 3).\nDer Rang bleibt gespeichert, er wird nur als noch nicht gültig gezeigt."
 dialog.needEmail: E-Mail fehlt
 dialog.emailTaken: diese E-Mail gehört bereits zu einem anderen Konto
+dialog.accountInUse: ein Spieldurchlauf verwendet dieses Konto - speichere, sobald er fertig ist
 dialog.needGame: wähle mindestens ein Spiel und eine Region dafür
 
 # =========================================================== Hero picker ===========
@@ -345,6 +346,7 @@ problem.tagNotATag: "Das Profil zeigt '{0}', erwartet war '{1}' - das ist kein B
 problem.tagForeign: "Das Profil zeigt '{0}' - das gehört einem anderen Konto ({1}). Für '{2}' wird nichts übernommen."
 problem.tagAmbiguous: "Das Profil zeigte '{0}', die zweite Aufnahme '{1}' - uneindeutig, für '{2}' wird nichts übernommen."
 problem.runBusy: Ein Spieldurchlauf läuft bereits - warte, bis er fertig ist.
+problem.accountInUse: Ein Spieldurchlauf verwendet dieses Konto - du kannst es bearbeiten, sobald er fertig ist.
 problem.runNotATag: "Das Profil zeigt '{0}' - das ist kein Battletag. Es wird nichts geschrieben."
 problem.runEmailTaken: "Die E-Mail '{0}' gehört bereits zu einem anderen Konto in Battledeck - prüfe auf einen Tippfehler. Es wird nichts geschrieben."
 problem.runAmbiguousTag: "Der Battletag '{0}' gehört zu mehr als einem Konto in Battledeck - mehrdeutig. Es wird nichts geschrieben."

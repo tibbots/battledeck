@@ -5,6 +5,7 @@ using Serilog;
 using Battledeck.Backend.Automation;
 using Battledeck.Backend.Texts;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows.Input;
 
 namespace Battledeck.UI.MVVM.View
@@ -189,6 +190,18 @@ namespace Battledeck.UI.MVVM.View
         private void Set(int step, RunStepState state, string detail)
         {
             Steps[step] = Steps[step] with { State = state, Detail = detail };
+        }
+
+        /// <summary>
+        ///     Alt+F4 and every other way of closing the window from outside: during the run it
+        ///     is refused and means the same as the button.
+        /// </summary>
+        public void OnWindowClosing(CancelEventArgs e)
+        {
+            if (_finished) return;
+
+            e.Cancel = true;
+            Close();
         }
 
         private void Close()

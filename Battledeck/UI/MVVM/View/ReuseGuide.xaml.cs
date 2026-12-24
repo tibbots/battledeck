@@ -19,6 +19,8 @@ namespace Battledeck.UI.MVVM.View
             {
                 if (DataContext is ReuseGuideViewModel guide) guide.Start();
             };
+
+            Closing += (_, e) => (DataContext as RunGuideBase)?.OnWindowClosing(e);
         }
     }
 }

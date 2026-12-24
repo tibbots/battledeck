@@ -378,7 +378,8 @@ Consequence of "identity = email": `AddOrUpdate` does `Remove` + `Add` and finds
 under an unchanged email. The dialog therefore saves an edited account through
 `BattlenetAccountGateway.Replace`, which takes the old account along and swaps it in one save. An
 email that belongs to another account is refused there, and the dialog disables its save button
-before that.
+before that. It does the same while a run is using the account, see
+[game-integration.md](game-integration.md).
 
 > **Trap on every new property on `BattlenetAccount`**: YamlDotNet serialises **every** public
 > property. A computed value therefore lands in `data.yaml` as its own key — carried twice and

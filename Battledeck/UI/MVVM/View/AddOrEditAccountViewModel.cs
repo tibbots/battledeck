@@ -10,6 +10,7 @@ using Serilog;
 using Battledeck.Backend.Entity;
 using Battledeck.Backend.Gateway;
 using Battledeck.Backend.Texts;
+using Battledeck.UI.MVVM.ViewModel;
 using ToastNotifications.Messages;
 
 namespace Battledeck.UI.MVVM.View;
@@ -77,7 +78,7 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
     private string _saveHint = "";
 
     /// <summary>
-    ///     Battletag of the account, just passed through. Since 21.08.2026 it is
+    ///     Battletag of the account, only displayed. Since 21.08.2026 it is
     ///     <b>read and not typed</b> - the dialog shows it as text and no longer has a field
     ///     for it. A newly created account carries two empty strings here until
     ///     the first reading fills them.
@@ -87,16 +88,13 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
     private readonly string _discriminator;
 
     /// <summary>
-    ///     Archive flag, also a silent pass-through. It is set solely via the
-    ///     button in the row - if it were not carried through the constructor here, an archived
-    ///     account would be active again after the next save in the dialog.
-    /// </summary>
-    private readonly bool _inactive;
-
-    /// <summary>
-    ///     The account this dialog was opened for - <c>null</c> for the "+" button, the account
-    ///     itself when editing. It is what the save replaces, also under a new e-mail, and what
-    ///     tells the account's own e-mail from one that is taken - see <see cref="EmailTaken" />.
+    ///     The account this dialog was opened for - <c>null</c> for the "+" button. It is what
+    ///     the save replaces, also under a new e-mail, and what tells the account's own e-mail
+    ///     from one that is taken - see <see cref="EmailTaken" />.
+    ///     <para>
+    ///         A copy, because a run writes into the account in the list: this one still says
+    ///         what was typed here and what was read since - see <see cref="MergeEdits" />.
+    ///     </para>
     /// </summary>
     private readonly BattlenetAccount? _originalAccount;
 
@@ -110,8 +108,7 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
     public AddOrEditAccountViewModel(BattlenetAccount? account, BattlenetRegion? region = null,
         bool hotsTab = false)
     {
-        _inactive = account?.Inactive ?? false;
-        _originalAccount = account;
+        _originalAccount = account?.Copy();
 
         // Regions and game states. Both as a copy: the checkmarks must not affect the
         // saved account as long as nothing has been saved. A NEW account
@@ -150,6 +147,14 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
         // Set BEFORE RefreshDialog and not after: its guard bounces the tab back to the
         // account when the game is not played, and that is exactly the check this needs.
         if (hotsTab) _tab = TabHots;
+
+        // Weak, because RunningGame lives as long as the app. The end of a run has to free the
+        // save button without anybody typing something.
+        PropertyChangedEventManager.AddHandler(
+            RunningGame.Instance,
+            (_, _) => RefreshDialog(),
+            nameof(RunningGame.Busy)
+        );
 
         RefreshDialog();
         NotifyTabs();
@@ -826,7 +831,7 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
         // field a human may not want to hand this application at all, and every other feature
         // stays usable without it. What it costs instead is the row's start menu, which hides
         // itself for an account with no password - see AccountCardViewModel.BuildStartOptions.
-        SaveButtonEnabled = TypedEmail.Length > 0 && !EmailTaken && AnyGameChecked;
+        SaveButtonEnabled = TypedEmail.Length > 0 && !EmailTaken && !InUseByRun && AnyGameChecked;
 
         // Name and discriminator are deliberately NO LONGER in the condition - they are read,
         // not typed, and a new account does not have them yet.
@@ -837,6 +842,7 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
     {
         if (TypedEmail.Length == 0) return Strings.Current["dialog.needEmail"];
         if (EmailTaken) return Strings.Current["dialog.emailTaken"];
+        if (InUseByRun) return Strings.Current["dialog.accountInUse"];
         if (!AnyGameChecked) return Strings.Current["dialog.needGame"];
         return "";
     }
@@ -851,6 +857,13 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
     private bool EmailTaken =>
         _battlenetAccountGateway.FindByEmail(TypedEmail) is { } owner &&
         (_originalAccount == null ? !owner.Inactive : !owner.Equals(_originalAccount));
+
+    /// <summary>
+    ///     Would saving hit the account a run is holding? For "+" that is the archived account
+    ///     the typed e-mail would restore.
+    /// </summary>
+    private bool InUseByRun => RunningGame.Instance.IsUsing(
+        _originalAccount ?? _battlenetAccountGateway.FindByEmail(TypedEmail));
 
     private void Ok()
     {
@@ -876,14 +889,19 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
         var existing = _battlenetAccountGateway.FindByEmail(TypedEmail);
         var reactivating = _originalAccount == null && existing is { Inactive: true };
 
+        // As it is in the list now, with everything a run has read since the dialog opened.
+        var stored = _originalAccount == null
+            ? null
+            : _battlenetAccountGateway.FindByEmail(_originalAccount.Email) ?? _originalAccount;
+
         var account = new BattlenetAccount
         {
             // Passed through unchanged - the dialog only displays the battletag. It is written
             // exclusively when reading it out of the profile overlay. REACTIVATING carries the
             // EXISTING account's battletag along instead of the blank pair every "+" dialog
             // starts with - it never had one of its own to begin with.
-            Name = reactivating ? existing!.Name : _name,
-            Discriminator = reactivating ? existing!.Discriminator : _discriminator,
+            Name = reactivating ? existing!.Name : stored?.Name ?? "",
+            Discriminator = reactivating ? existing!.Discriminator : stored?.Discriminator ?? "",
             Email = TypedEmail,
 
             // Blank means "leave it as it is", not "clear it": a "+" dialog that happens to
@@ -894,7 +912,9 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
             Notes = reactivating && string.IsNullOrEmpty(Notes) ? existing!.Notes : Notes ?? "",
 
             LatestInteractionAt = DateTime.Now,
-            Inactive = reactivating ? false : _inactive,
+            // Set solely via the button in the row; without this an archived account would be
+            // active again after a save.
+            Inactive = !reactivating && stored is { Inactive: true },
 
             // The matrix, in the order of the selection list rather than that of the clicks -
             // data.yaml should not change just because someone ticked America before Europe.
@@ -923,7 +943,11 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
             // offer in its place. Only a region the existing account never had comes from here.
             HotsByRegion = reactivating
                 ? MergeHotsByRegion(existing!.HotsByRegion, _data)
-                : _data.ToDictionary(entry => entry.Key, entry => entry.Value)
+                : MergeEdits(
+                    _originalAccount?.HotsByRegion ?? [],
+                    _data,
+                    stored?.HotsByRegion ?? []
+                )
         };
 
         if (reactivating)
@@ -973,6 +997,47 @@ public class AddOrEditAccountViewModel : ObservableObject, IModalDialogViewModel
         foreach (var (region, data) in typed)
         {
             if (!merged.ContainsKey(region)) merged[region] = data;
+        }
+
+        return merged;
+    }
+
+    /// <summary>
+    ///     The stored values plus what was changed in this dialog. A run can have read the
+    ///     account while the dialog was open, so an untouched field must not bring back the
+    ///     value from <paramref name="opened" />.
+    /// </summary>
+    private static Dictionary<BattlenetRegion, HotsRegionData> MergeEdits(
+        Dictionary<BattlenetRegion, HotsRegionData> opened,
+        Dictionary<BattlenetRegion, HotsRegionData> typed,
+        Dictionary<BattlenetRegion, HotsRegionData> stored
+    )
+    {
+        var merged = stored.ToDictionary(entry => entry.Key, entry => entry.Value.Copy());
+        foreach (var (region, mine) in typed)
+        {
+            if (!merged.TryGetValue(region, out var data))
+            {
+                merged[region] = mine;
+                continue;
+            }
+
+            var before = opened.GetValueOrDefault(region) ?? new HotsRegionData();
+            if (mine.Tier != before.Tier || mine.Division != before.Division)
+            {
+                data.Tier = mine.Tier;
+                data.Division = mine.Division;
+            }
+
+            if (mine.PenaltyGames != before.PenaltyGames) data.PenaltyGames = mine.PenaltyGames;
+            if (mine.PlacementsPending != before.PlacementsPending)
+                data.PlacementsPending = mine.PlacementsPending;
+
+            // Per hero, so that ticking one keeps the others that were read.
+            data.Heroes = data.Heroes
+                .Except(before.Heroes.Except(mine.Heroes))
+                .Union(mine.Heroes.Except(before.Heroes))
+                .ToList();
         }
 
         return merged;

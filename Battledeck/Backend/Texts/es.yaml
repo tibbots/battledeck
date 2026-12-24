@@ -181,6 +181,7 @@ dialog.placementsPending: clasificación pendiente
 dialog.placementsHint: "Quedan partidas de clasificación por jugar (normalmente 3).\nEl rango sigue guardado, solo se muestra como aún no válido."
 dialog.needEmail: falta el correo
 dialog.emailTaken: este correo ya pertenece a otra cuenta
+dialog.accountInUse: una ejecución de juego usa esta cuenta - guarda cuando termine
 dialog.needGame: elige al menos un juego y una región para él
 
 # =========================================================== Hero picker ===========
@@ -350,6 +351,7 @@ problem.tagNotATag: "El perfil muestra «{0}», se esperaba «{1}» - eso no es 
 problem.tagForeign: "El perfil muestra «{0}» - pertenece a otra cuenta ({1}). No se adopta nada para «{2}»."
 problem.tagAmbiguous: "El perfil mostró «{0}» y la segunda captura «{1}» - ambiguo, no se adopta nada para «{2}»."
 problem.runBusy: Ya hay una ejecución de juego en curso - espera a que termine.
+problem.accountInUse: Una ejecución de juego usa esta cuenta - podrás editarla cuando termine.
 problem.runNotATag: "El perfil muestra «{0}» - eso no es un battletag. No se escribe nada."
 problem.runEmailTaken: "El correo «{0}» ya pertenece a otra cuenta en Battledeck - comprueba que no sea una errata. No se escribe nada."
 problem.runAmbiguousTag: "El battletag «{0}» pertenece a más de una cuenta en Battledeck - ambiguo. No se escribe nada."

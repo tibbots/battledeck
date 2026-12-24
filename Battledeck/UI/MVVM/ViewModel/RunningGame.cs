@@ -60,6 +60,7 @@ namespace Battledeck.UI.MVVM.ViewModel
         private RelayCommand? _closeMenuCommand;
         private RelayCommand? _refreshCommand;
         private RelayCommand? _chestsCommand;
+        private BattlenetAccount? _account;
         private bool _busy;
         private bool _menuOpen;
         private bool _polling;
@@ -240,16 +241,31 @@ namespace Battledeck.UI.MVVM.ViewModel
         ///         Public because the account rows take it too - see <see cref="Busy" />.
         ///     </para>
         /// </summary>
-        public bool TryBegin()
+        /// <param name="account">
+        ///     Whose run it is. The chip leaves it out: it does not know yet, and its guide is
+        ///     modal for the whole run.
+        /// </param>
+        public bool TryBegin(BattlenetAccount? account = null)
         {
             if (Busy) return false;
+            _account = account;
             Busy = true;
             return true;
         }
 
         public void End()
         {
+            _account = null;
             Busy = false;
+        }
+
+        /// <summary>
+        ///     Whether the run in progress belongs to this account. It holds the account object
+        ///     and saves it at the end, so an edit saved in between would be lost.
+        /// </summary>
+        public bool IsUsing(BattlenetAccount? account)
+        {
+            return Busy && account != null && account.Equals(_account);
         }
 
         /// <summary>
