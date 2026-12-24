@@ -21,6 +21,8 @@ nothing else on the line.
 
 ## [Upcoming]
 
+## [1.13.0] - 2026-12-24
+
 - **An archived account can be deleted.** The row menu in the archive has a new entry, "Delete",
   which asks once more before it acts. It removes the account for good, with all its regions.
   Backups that already exist in the data folder still contain it, including its password.
@@ -432,7 +434,8 @@ First public release.
   Run anyway* — the checksum shipped with each release proves that the file matches the release,
   not who built it.
 
-[Upcoming]: https://github.com/tibbots/battledeck/compare/1.12.0...HEAD
+[Upcoming]: https://github.com/tibbots/battledeck/compare/1.13.0...HEAD
+[1.13.0]: https://github.com/tibbots/battledeck/releases/tag/1.13.0
 [1.12.0]: https://github.com/tibbots/battledeck/releases/tag/1.12.0
 [1.11.0]: https://github.com/tibbots/battledeck/releases/tag/1.11.0
 [1.10.0]: https://github.com/tibbots/battledeck/releases/tag/1.10.0
