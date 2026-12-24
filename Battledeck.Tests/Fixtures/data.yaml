@@ -1,0 +1,599 @@
+schemaVersion: 1
+accounts:
+- name: SMURF
+  discriminator: 0123
+  email: full@example.com
+  password: demo-pass
+  notes: demo-pass
+  latestInteractionAt: 2026-08-21T19:40:00.1234567
+  regionsByGame:
+    hots:
+    - Europe
+    - Americas
+    - Asia
+    overwatch:
+    - Americas
+  hotsByRegion:
+    Europe:
+      tier: Platinum
+      division: 2
+      rankPoints: 328
+      rankPointsMax: 1000
+      penaltyGames: 3
+      placementsPending: true
+      heroes:
+      - tracer
+      - muradin
+      gold: 12480
+      shards: 0
+      gems: 150
+      accountLevel: 1234
+      lootChests: 6
+      readAt: 2026-08-22T07:05:09.0000001
+    Asia:
+      tier: None
+      division: 0
+      rankPoints: 
+      rankPointsMax: 
+      penaltyGames: 0
+      placementsPending: false
+      heroes: []
+      gold: 
+      shards: 
+      gems: 
+      accountLevel: 
+      lootChests: 
+      readAt: 
+  inactive: true
+- name: ''
+  discriminator: ''
+  email: awkward0@example.com
+  password: ''
+  notes: ''
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: NULL
+  discriminator: null
+  email: awkward1@example.com
+  password: null
+  notes: null
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: ~
+  discriminator: ~
+  email: awkward2@example.com
+  password: ~
+  notes: ~
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: NULL
+  discriminator: Null
+  email: awkward3@example.com
+  password: Null
+  notes: Null
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: TRUE
+  discriminator: true
+  email: awkward4@example.com
+  password: true
+  notes: true
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: YES
+  discriminator: yes
+  email: awkward5@example.com
+  password: yes
+  notes: yes
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: NO
+  discriminator: no
+  email: awkward6@example.com
+  password: no
+  notes: no
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 0123
+  discriminator: 0123
+  email: awkward7@example.com
+  password: 0123
+  notes: 0123
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 1E5
+  discriminator: 1e5
+  email: awkward8@example.com
+  password: 1e5
+  notes: 1e5
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 1_000
+  discriminator: 1_000
+  email: awkward9@example.com
+  password: 1_000
+  notes: 1_000
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 0X1F
+  discriminator: 0x1F
+  email: awkward10@example.com
+  password: 0x1F
+  notes: 0x1F
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: .5
+  discriminator: .5
+  email: awkward11@example.com
+  password: .5
+  notes: .5
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: .NAN
+  discriminator: .nan
+  email: awkward12@example.com
+  password: .nan
+  notes: .nan
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 2026-01-01
+  discriminator: 2026-01-01
+  email: awkward13@example.com
+  password: 2026-01-01
+  notes: 2026-01-01
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '#ABC'
+  discriminator: '#abc'
+  email: awkward14@example.com
+  password: '#abc'
+  notes: '#abc'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 'A #B'
+  discriminator: 'a #b'
+  email: awkward15@example.com
+  password: 'a #b'
+  notes: 'a #b'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 'A: B'
+  discriminator: 'a: b'
+  email: awkward16@example.com
+  password: 'a: b'
+  notes: 'a: b'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '- X'
+  discriminator: '- x'
+  email: awkward17@example.com
+  password: '- x'
+  notes: '- x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '@X'
+  discriminator: '@x'
+  email: awkward18@example.com
+  password: '@x'
+  notes: '@x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '`X'
+  discriminator: '`x'
+  email: awkward19@example.com
+  password: '`x'
+  notes: '`x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '%X'
+  discriminator: '%x'
+  email: awkward20@example.com
+  password: '%x'
+  notes: '%x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '!X'
+  discriminator: '!x'
+  email: awkward21@example.com
+  password: '!x'
+  notes: '!x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '&X'
+  discriminator: '&x'
+  email: awkward22@example.com
+  password: '&x'
+  notes: '&x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '*X'
+  discriminator: '*x'
+  email: awkward23@example.com
+  password: '*x'
+  notes: '*x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: "'X'"
+  discriminator: "'x'"
+  email: awkward24@example.com
+  password: "'x'"
+  notes: "'x'"
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '"X"'
+  discriminator: '"x"'
+  email: awkward25@example.com
+  password: '"x"'
+  notes: '"x"'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: IT'S "X"
+  discriminator: it's "x"
+  email: awkward26@example.com
+  password: it's "x"
+  notes: it's "x"
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '\'
+  discriminator: '\'
+  email: awkward27@example.com
+  password: '\'
+  notes: '\'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '\X'
+  discriminator: '\x'
+  email: awkward28@example.com
+  password: '\x'
+  notes: '\x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: A\NB
+  discriminator: a\nb
+  email: awkward29@example.com
+  password: a\nb
+  notes: a\nb
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: ' X'
+  discriminator: ' x'
+  email: awkward30@example.com
+  password: ' x'
+  notes: ' x'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: 'X '
+  discriminator: 'x '
+  email: awkward31@example.com
+  password: 'x '
+  notes: 'x '
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: ' '
+  discriminator: ' '
+  email: awkward32@example.com
+  password: ' '
+  notes: ' '
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: A	B
+  discriminator: a	b
+  email: awkward33@example.com
+  password: a	b
+  notes: a	b
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: X	
+  discriminator: x	
+  email: awkward34@example.com
+  password: x	
+  notes: x	
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: ÄÖÜß
+  discriminator: äöüß
+  email: awkward35@example.com
+  password: äöüß
+  notes: äöüß
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: "A\U0001F600B"
+  discriminator: "a\U0001F600b"
+  email: awkward36@example.com
+  password: "a\U0001F600b"
+  notes: "a\U0001F600b"
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: >
+    LINE 1
+
+    LINE 2
+  discriminator: >
+    line 1
+
+    line 2
+  email: awkward37@example.com
+  password: >
+    line 1
+
+    line 2
+  notes: >
+    line 1
+
+    line 2
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: >-
+    LINE 1
+
+      LINE 3
+  discriminator: >-
+    line 1
+
+      line 3
+  email: awkward38@example.com
+  password: >-
+    line 1
+
+      line 3
+  notes: >-
+    line 1
+
+      line 3
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '{X}'
+  discriminator: '{x}'
+  email: awkward39@example.com
+  password: '{x}'
+  notes: '{x}'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '[X]'
+  discriminator: '[x]'
+  email: awkward40@example.com
+  password: '[x]'
+  notes: '[x]'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: X, Y
+  discriminator: x, y
+  email: awkward41@example.com
+  password: x, y
+  notes: x, y
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '|'
+  discriminator: '|'
+  email: awkward42@example.com
+  password: '|'
+  notes: '|'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '>'
+  discriminator: '>'
+  email: awkward43@example.com
+  password: '>'
+  notes: '>'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '?'
+  discriminator: '?'
+  email: awkward44@example.com
+  password: '?'
+  notes: '?'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: =
+  discriminator: =
+  email: awkward45@example.com
+  password: =
+  notes: =
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: <<
+  discriminator: <<
+  email: awkward46@example.com
+  password: <<
+  notes: <<
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false
+- name: '---'
+  discriminator: '---'
+  email: awkward47@example.com
+  password: '---'
+  notes: '---'
+  latestInteractionAt: 2026-08-21T19:40:00.0000000
+  regionsByGame:
+    hots:
+    - Europe
+  hotsByRegion: {}
+  inactive: false

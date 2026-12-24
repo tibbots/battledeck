@@ -45,6 +45,9 @@ nothing else on the line.
 - **Adding an account under the e-mail of an active one no longer overwrites that account.** The
   dialog says that the e-mail is taken. An archived account is still restored that way.
 - **The search finds a whole battletag** such as `NAME#1234`, and a part of it such as `name#`.
+- **A password or note that is exactly `null` or `~`, or that begins or ends with a tab, is now
+  saved as typed.** Before, `null` and `~` were lost and a tab at the end was cut off. A tab at the
+  beginning left an account file that Battledeck could not open again.
 
 ## [1.12.0] - 2026-10-22
 

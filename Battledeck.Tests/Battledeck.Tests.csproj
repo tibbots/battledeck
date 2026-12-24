@@ -28,6 +28,7 @@
          tools/gen-demo-data.py, it is the only account file in this repository, and a
          capture run is the last place anybody wants to find out that it no longer loads. -->
     <None Include="..\tools\demo-data.yaml" Link="demo-data.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\*.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

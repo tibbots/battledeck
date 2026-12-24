@@ -1,0 +1,15 @@
+schemaVersion: 1
+appVersion: 1.10
+settings:
+  hotsPath: "D:\\Spiele\\Ä #1: \U0001F600\\hots.exe"
+  inputSpeed: Fast
+  clientLanguage: SpanishLatin
+  appLanguage: French
+rotation:
+  periodStart: 2026-08-22
+  heroes:
+  - tracer
+  - muradin
+update:
+  lastCheck: 2026-08-22T18:38:03.1234567+02:00
+  latestVersion: 1_000
